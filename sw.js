@@ -1,4 +1,4 @@
-const V='kn-v224';
+const V='kn-v225';
 const CORE=['./','./index.html'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='kn-tiles'&&k!=='kn-app-manual'&&k!=='kn-music').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -9,7 +9,7 @@ self.addEventListener('fetch',e=>{
     // saved tile first; then the network (given up after 8 s on weak signal); then a zoomed-in piece of a saved bigger tile, so it's never blank
     e.respondWith(caches.open('kn-tiles').then(async c=>{const hit=await c.match(e.request);if(hit)return hit;
       try{const r=await Promise.race([fetch(e.request),new Promise((_,no)=>setTimeout(()=>no(0),8000))]);if(r&&r.ok){c.put(e.request,r.clone());return r}}catch(err){}
-      if(u.hostname.includes('arcgisonline.com')){const fb=await parentTile(c,u.href);if(fb)return fb}
+      if(u.hostname.includes('arcgisonline.com')){const fb=await parentTile(c,u.href);if(fb){self.clients.matchAll().then(cs=>cs.forEach(x=>x.postMessage('satBlur')));return fb}}
       return new Response('',{status:504})}));
     return;
   }

@@ -1984,7 +1984,7 @@ function style(){return{version:8,glyphs:'local://{fontstack}/{range}',
   ...(CONTOUR?{contours:{type:'vector',tiles:[CONTOUR],maxzoom:15}}:{}),
   dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:14,attribution:'Terrain: Mapzen/AWS'},
   trail:{type:'geojson',data:empty,lineMetrics:true},
-  sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},
+  sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:LS.get('batSave',false)?256:128,maxzoom:18,attribution:'Imagery © Esri, Maxar, Earthstar Geographics'},
   outside:{type:'geojson',data:outside},
   boundary:{type:'geojson',data:DATA.boundary},
   water:{type:'geojson',data:DATA.water},
@@ -2612,6 +2612,10 @@ function mapPolish(){if(!map||!map.getLayer('res-line'))return;const sat=mode===
   for(const id of['poi','water-lbl','river-lbl','cross-lbl','rtick-lbl','note-lbl','zone-lbl','farm-lbl','contour-lbl'])try{map.setPaintProperty(id,'text-halo-width',1.8);map.setPaintProperty(id,'text-halo-blur',.3)}catch(e){}
   satLook(sat);
   lightMap(LIGHTMAP||BATSAVE,true)}
+/* blurry stand-in satellite pieces (shown on weak signal) are swapped for sharp ones as soon as there's signal again */
+let SATBLUR=0;try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='satBlur')SATBLUR=Date.now()})}catch(e){}
+function satSharpen(){if(!SATBLUR||!navigator.onLine||mode!=='sat')return;SATBLUR=0;try{const src=map.getSource('sat');src.setTiles(src.tiles.slice())}catch(e){}}
+setInterval(satSharpen,20000);window.addEventListener('online',()=>setTimeout(satSharpen,4000));
 /* satellite view: punchier photos, the reserve spotlighted, roads drawn as thin clean lines over the real tracks, white names */
 let SAT_ORIG=null;
 function satLook(sat){const P=(id,k,v)=>{try{map.setPaintProperty(id,k,v)}catch(e){}},G=(id,k)=>{try{return map.getPaintProperty(id,k)}catch(e){return undefined}};
