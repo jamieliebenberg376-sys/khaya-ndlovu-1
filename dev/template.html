@@ -1127,6 +1127,7 @@ body.searchfull #results .res{padding:12px 18px;border-bottom:1px solid rgba(255
 .wbig2{font-size:17px;font-weight:700;margin-top:2px}.wbar{position:relative;display:block;width:100%;height:6px;border-radius:3px;margin-top:8px}.uvb{background:linear-gradient(90deg,#3fae5a,#f2d33a,#f2903a,#e04b3a,#b04bd6)}.wbar i{position:absolute;top:-2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;border:2px solid #1b1d21}
 .wcomp{position:absolute;right:8px;top:40px;width:54px;height:54px;color:inherit;opacity:.9}.warc{display:block;width:100%;height:34px;margin-top:4px;color:inherit}
 .wx3 .wxfoot{font-size:11.5px;opacity:.5;text-align:center;margin:14px 2px 4px}
+.wx3hero .wmeas{color:#9fe0b4;font-size:12px;margin-top:2px}
 #coolCard{position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 118px);z-index:40;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(18,30,22,.94);border:1px solid rgba(233,196,106,.35);color:#f3efe4;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translateY(-16px);opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #coolCard.on{transform:none;opacity:1;pointer-events:auto}#coolCard .cci{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(150deg,#ffb38a,#e5533d);color:#fff}
 #coolCard .cct{flex:1;min-width:0}#coolCard .cct b{display:block;font-size:15.5px}#coolCard .cct small{display:block;color:#c9d3c6;font-size:13px;line-height:1.4;margin-top:2px}#coolCard ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#ffe29a}
@@ -2380,8 +2381,42 @@ async function loadWx(force){
   const u='https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,wind_gusts_10m,precipitation,cloud_cover,pressure_msl,dew_point_2m,uv_index,visibility&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,precipitation,is_day,relative_humidity_2m,dew_point_2m,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index,visibility,cloud_cover&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum&timezone=Africa%2FJohannesburg&past_days=1&forecast_days=7&wind_speed_unit=kmh';
   try{const r=await fetch(u);if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
     const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'});
-    WX={t:Date.now(),v:2,a:j.map((x,i)=>{const d=x.daily;let yd=null;if(d&&d.time&&d.time[0]<today){yd={};for(const k in d){yd[k]=d[k][0];d[k]=d[k].slice(1)}}return {n:WX_AREAS[i][0],ll:[WX_AREAS[i][2],WX_AREAS[i][1]],c:x.current,h:x.hourly,d,yd}})};LS.set('wx',WX)}catch(e){}
+    WX={t:Date.now(),v:2,a:j.map((x,i)=>{const d=x.daily;let yd=null;if(d&&d.time&&d.time[0]<today){yd={};for(const k in d){yd[k]=d[k][0];d[k]=d[k].slice(1)}}return {n:WX_AREAS[i][0],ll:[WX_AREAS[i][2],WX_AREAS[i][1]],c:x.current,h:x.hourly,d,yd}})};
+    /* sharper: ECMWF's 9 km model where it has values, and how much three models agree on rain */
+    try{await wxBetter(la,lo)}catch(e){}
+    LS.set('wx',WX)}catch(e){}
+  try{await wxObs()}catch(e){}
   renderWx()}
+const WXCORE='temperature_2m,apparent_temperature,precipitation,weather_code,relative_humidity_2m,dew_point_2m,pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover';
+async function wxBetter(la,lo){
+  const base='https://api.open-meteo.com/v1/forecast?latitude='+la+'&longitude='+lo+'&timezone=Africa%2FJohannesburg&past_days=1&forecast_days=7&wind_speed_unit=kmh';
+  const [rb,rc]=await Promise.allSettled([fetch(base+'&models=ecmwf_ifs&current='+WXCORE+'&hourly='+WXCORE),fetch(base+'&models=ecmwf_ifs,icon_global,gfs_seamless&hourly=precipitation')]);
+  const get=async r=>{if(r.status!=='fulfilled'||!r.value.ok)return null;let j=await r.value.json();return Array.isArray(j)?j:[j]};
+  const B=await get(rb),C=await get(rc);
+  WX.a.forEach((a,i)=>{const b=B&&B[i];
+    if(b&&b.hourly&&b.hourly.time){const pos={};b.hourly.time.forEach((t,k)=>pos[t]=k);
+      WXCORE.split(',').forEach(k=>{const v=b.hourly[k]||b.hourly[k+'_ecmwf_ifs'];if(!v||!a.h[k])return;a.h.time.forEach((t,ix)=>{const q=pos[t];if(q!=null&&v[q]!=null)a.h[k][ix]=v[q]})});
+      if(b.current)WXCORE.split(',').forEach(k=>{const v=b.current[k]!=null?b.current[k]:b.current[k+'_ecmwf_ifs'];if(v!=null)a.c[k]=v});a.src='ECMWF 9 km'}
+    const c=C&&C[i];if(c&&c.hourly&&c.hourly.time){const ks=Object.keys(c.hourly).filter(k=>k.startsWith('precipitation_'));if(ks.length>=2){const pos={};c.hourly.time.forEach((t,k)=>pos[t]=k);
+      a.h.agree=a.h.time.map(t=>{const q=pos[t];if(q==null)return null;const vs=ks.map(k=>c.hourly[k][q]).filter(v=>v!=null);return vs.length?vs.filter(v=>v>=0.2).length/vs.length:null});a.nModels=ks.length}}})}
+/* the Hoedspruit airport weather station (FAHS), a few km away: real measured temperature, wind, humidity and pressure for "now" */
+async function wxObs(){if(!WX)return;
+  const r=await fetch('https://aviationweather.gov/api/data/metar?ids=FAHS&format=json&hours=3');if(!r.ok)return;let j=await r.json();if(!Array.isArray(j)||!j.length)return;
+  j.sort((x,y)=>(y.obsTime||0)-(x.obsTime||0));const m=j[0],raw=String(m.rawOb||'');
+  let t=m.temp,dp=m.dewp,wd=m.wdir,ws=m.wspd,wg=m.wgst,q=m.altim;
+  const tm=raw.match(/\s(M?\d{1,2})\/(M?\d{1,2})\s/);if(tm&&t==null){t=+tm[1].replace('M','-');dp=+tm[2].replace('M','-')}
+  const wm=raw.match(/\s(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT/);if(wm&&ws==null){wd=wm[1]==='VRB'?null:+wm[1];ws=+wm[2];wg=wm[3]?+wm[3]:null}
+  const qm=raw.match(/\sQ(\d{4})/);if(qm&&q==null)q=+qm[1];
+  const at=(m.obsTime?m.obsTime*1000:Date.now());if(t==null||Date.now()-at>100*6e4)return;
+  const rh=dp!=null?Math.round(100*Math.exp(17.625*dp/(243.04+dp))/Math.exp(17.625*t/(243.04+t))):null;
+  WX.obs={t:at,temp:t,dew:dp,rh,wd:typeof wd==='number'?wd:null,ws:ws!=null?Math.round(ws*1.852):null,wg:wg!=null?Math.round(wg*1.852):null,p:q!=null?Math.round(q):null};
+  WX.a.forEach(a=>{const c=a.c,dT=t-c.temperature_2m;c.apparent_temperature=Math.round((c.apparent_temperature+dT)*10)/10;c.temperature_2m=t;if(dp!=null)c.dew_point_2m=dp;if(rh!=null)c.relative_humidity_2m=rh;
+    if(WX.obs.ws!=null){c.wind_speed_10m=WX.obs.ws;if(WX.obs.wg!=null)c.wind_gusts_10m=WX.obs.wg;if(WX.obs.wd!=null)c.wind_direction_10m=WX.obs.wd}if(WX.obs.p!=null)c.pressure_msl=WX.obs.p;c.measured=true});
+  LS.set('wx',WX);renderWx()}
+/* is it actually raining now? the forecast must say rain is falling now (not just a chance), and the airport's air mustn't be clearly dry */
+function wxRainingNow(a){if(!a||!a.c)return false;const wet=x=>x!=null&&((x>=51&&x<=67)||(x>=80&&x<=82)||x>=95);
+  if(!(wet(a.c.weather_code)||(a.c.precipitation||0)>0.1))return false;if(WX.obs&&Date.now()-WX.obs.t<90*6e4&&WX.obs.rh!=null&&WX.obs.rh<75)return false;return true}
+function wxAgreeAt(a,i){return a.h.agree?a.h.agree[i]:null}
 function wxNear(){if(!WX)return null;const p=me?me.ll:map.getCenter().toArray();return WX.a.reduce((b,a)=>dist(a.ll,p)<dist(b.ll,p)?a:b)}
 function wxStorm(a){if(!a||!a.h)return false;const now=Date.now();return a.h.time.some((t,i)=>{const d=Date.parse(t)-now;return d>-36e5&&d<3*36e5&&a.h.weather_code[i]>=95})}
 function renderWx(){if(!WX)return;const a=wxNear(),btn=$('wxBtn');btn.classList.remove('hide');
@@ -2403,7 +2438,7 @@ function wxSheet(name){if(!WX){toast(navigator.onLine?'Getting the weather...':'
   const dayN=k=>k===0?T('Today'):new Date(d.time[k]).toLocaleDateString([],{weekday:'short'});
   /* a one-line summary over the hours, like the iPhone app */
   const hsum=(()=>{const wet=hrs.find(({i},k)=>k>0&&(a.h.precipitation_probability[i]||0)>=50);const st=hrs.find(({i})=>a.h.weather_code[i]>=95);
-    if(st)return T('Thunderstorms likely around')+' '+hm(st.t)+'.';if(wet)return T('Rain likely around')+' '+hm(wet.t)+'. '+T('Wind gusts up to')+' '+Math.round(Math.max(...hrs.slice(0,12).map(({i})=>a.h.wind_gusts_10m?a.h.wind_gusts_10m[i]:0)))+' km/h.';
+    if(st)return T('Thunderstorms likely around')+' '+hm(st.t)+'.';if(wet){const ag=wxAgreeAt(a,wet.i);if(ag!=null&&ag<.5)return T('Some chance of rain around')+' '+hm(wet.t)+', '+T('but the weather models disagree, so it could stay dry')+'.'}if(wet)return T('Rain likely around')+' '+hm(wet.t)+'. '+T('Wind gusts up to')+' '+Math.round(Math.max(...hrs.slice(0,12).map(({i})=>a.h.wind_gusts_10m?a.h.wind_gusts_10m[i]:0)))+' km/h.';
     return txt+' '+T('for the next few hours')+'. '+T('Wind gusts up to')+' '+Math.round(Math.max(...hrs.slice(0,12).map(({i})=>a.h.wind_gusts_10m?a.h.wind_gusts_10m[i]:0)))+' km/h.'})();
   const card=(m,ic,lab,big,sub,extra)=>`<${m?`button data-wxd="${m}"`:'div'} class="wt3"><span class="wt3h">${ic} ${lab}</span><b>${big}</b>${extra||''}<i>${sub||''}</i></${m?'button':'div'}>`;
   const I={wind:`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>`,
@@ -2421,7 +2456,7 @@ function wxSheet(name){if(!WX){toast(navigator.onLine?'Getting the weather...':'
   const vis=c.visibility!=null?c.visibility:null;
   openSheet(`<div class="wx2 wx3">
   <div class="wxchips">${WX.a.map(x=>`<button class="${x.n===a.n?'on':''}" data-wx="${esc(x.n)}">${esc(x.n)} <b>${Math.round(x.c.temperature_2m)}°</b></button>`).join('')}</div>
-  <button class="wx3hero" id="wx3hero"><small>${esc(a.n)} · ${age<20*6e4?T('Live'):T('Updated')+' '+ago(WX.t)+(navigator.onLine?'':' · '+T('no signal'))}</small>
+  <button class="wx3hero" id="wx3hero"><small>${esc(a.n)} · ${age<20*6e4?T('Live'):T('Updated')+' '+ago(WX.t)+(navigator.onLine?'':' · '+T('no signal'))}</small>${WX.obs&&Date.now()-WX.obs.t<100*6e4?`<small class="wmeas">${T('Measured at Hoedspruit Airport')} ${ago(WX.obs.t)}</small>`:''}
     <div class="wx3t">${Math.round(c.temperature_2m)}°</div><div class="wx3c">${wxIcon(c.weather_code,c.is_day,26)} ${txt}</div>
     <div class="wx3hl">H:${Math.round(d.temperature_2m_max[0])}°  L:${Math.round(d.temperature_2m_min[0])}° · ${T('Feels like')} ${Math.round(c.apparent_temperature)}°</div></button>
   ${storm.length?`<div class="wxwarn">${WXI(95,1,20)} ${T('Thunderstorms possible in the next 3 hours')}: ${esc(storm.join(', '))}. ${T('Watch the drifts and low crossings.')}</div>`:''}
@@ -2433,13 +2468,13 @@ function wxSheet(name){if(!WX){toast(navigator.onLine?'Getting the weather...':'
     ${card('uv',I.sun,T('UV index'),Math.round(uvNow),uvMax>=6?T('Use sun protection today. Peak')+' '+Math.round(uvMax)+'.':T('Low for the rest of the day.'),`<span class="wbig2">${uvWord(uvNow)}</span>`+uvBar)}
     ${card(null,nextSun[2],nextSun[0],nextSun[1]?hm(nextSun[1]):'–',nextSun[0]===T('Sunset')?T('Sunrise')+' '+hm(rise)+' · '+fmtLeft(set-now)+' '+T('of light left'):T('Sunset')+' '+hm(set),sunArc)}
     ${card('wind',I.wind,T('Wind'),Math.round(c.wind_speed_10m)+'<small> km/h</small>',T('Gusts')+' '+Math.round(c.wind_gusts_10m)+' km/h · '+T('from the')+' '+wdir(c.wind_direction_10m),compass)}
-    ${card('rain',I.drop,T('Rain'),(d.precipitation_sum[0]||0).toFixed(1)+'<small> mm</small>',T('today')+' · '+pr(0)+'% '+T('chance')+(d.precipitation_sum[1]!=null?'<br>'+(d.precipitation_sum[1]||0).toFixed(1)+' mm '+T('tomorrow'):''))}
+    ${card('rain',I.drop,T('Rain'),(d.precipitation_sum[0]||0).toFixed(1)+'<small> mm</small>',pr(0)+'% '+T('chance of some rain today')+(d.precipitation_sum[1]!=null?'<br>'+(d.precipitation_sum[1]||0).toFixed(1)+' mm '+T('tomorrow'):''))}
     ${card('cond',WXP.therm,T('Feels like'),Math.round(c.apparent_temperature)+'°',feelsNote)}
     ${card('hum',I.drop,T('Humidity'),c.relative_humidity_2m+'%',c.dew_point_2m!=null?T('The dew point is')+' '+Math.round(c.dew_point_2m)+'° '+T('right now')+'.':'')}
     ${card('vis',WXP.eye,T('Visibility'),vis!=null?visTxt(vis).replace(' km','<small> km</small>'):'–',vis==null?'':vis>=10000?T('Clear view.'):vis>=4000?T('A bit hazy.'):T('Mist or rain, drive slower.'))}
     ${card('press',WXP.press,T('Pressure'),c.pressure_msl!=null?Math.round(c.pressure_msl)+'<small> hPa</small>':'–',wxTrend(a)?wxTrend(a).replace(/^./,x=>x.toUpperCase())+'.':'')}
   </div>
-  <div class="wxfoot">${T('Forecast from Open-Meteo. Updates every 15 minutes with signal.')}</div></div>`,()=>{
+  <div class="wxfoot">${T('Forecast')}: ${a.src||'Open-Meteo'}${a.nModels?' · '+T('rain checked against')+' '+a.nModels+' '+T('models'):''}${WX.obs?' · '+T('now measured at Hoedspruit Airport'):''}. ${T('Updates every 15 minutes with signal.')}</div></div>`,()=>{
     document.querySelectorAll('[data-wx]').forEach(e=>e.onclick=()=>wxSheet(e.dataset.wx));
     document.querySelectorAll('[data-wxd]').forEach(e=>e.onclick=()=>wxDetail(a.n,e.dataset.wxd,0));
     document.querySelectorAll('[data-day]').forEach(e=>e.onclick=()=>wxDetail(a.n,'cond',+e.dataset.day));
@@ -2547,14 +2582,12 @@ function wxDetail(name,m,k){WXD.n=name;WXD.m=m||WXD.m;WXD.k=k||0;if(!WX)return;
 
 /* ============ rain on the map, like Snapchat: drops fall over the map while it's raining where you are ============ */
 let RAINFX=LS.get('rainFx',true),RAIN={on:false,cv:null,drops:[],raf:0,last:0,kind:null,flash:0,preview:0};
-function rainKind(){if(RAIN.preview>Date.now())return {n:220,sp:1,thunder:false};const a=wxNear();if(!a||!a.c)return null;
-  /* this hour's forecast: its chance of rain sets how many drops fall */
-  let hc=null,pr=null,hm=0;try{const t=new Date(),key=t.toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'})+'T'+String(t.getHours()).padStart(2,'0')+':00',i=a.h.time.indexOf(key);if(i>=0){hc=a.h.weather_code[i];pr=a.h.precipitation_probability[i];hm=(a.h.precipitation||[])[i]||0}}catch(e){}
-  const wet=x=>x!=null&&((x>=51&&x<=67)||(x>=80&&x<=82)||x>=95);
-  const c=wet(a.c.weather_code)?a.c.weather_code:(wet(hc)&&(pr||0)>=50?hc:null),mm=Math.max(a.c.precipitation||0,hm);if(c==null&&mm<=0.2)return null;
-  const p=pr==null?60:pr,f=.35+p/100*1.4;/* 10% chance: a light sprinkle, 100%: a downpour */
-  const base=c==null?90:c>=95?260:c>=80?(c===82?300:c===81?220:150):c>=61?(c>=65?300:c>=63?210:130):70;
-  return {n:Math.round(Math.min(420,(base+mm*25)*f)),sp:c!=null&&c>=95?1.25:c!=null&&c<=57?.55:1+Math.min(.4,mm/10),fine:c!=null&&c<=57,thunder:c!=null&&c>=95}}
+function rainKind(){if(RAIN.preview>Date.now())return {n:220,sp:1,thunder:false};const a=wxNear();if(!wxRainingNow(a))return null;
+  let pr=null,hm=0;try{const t=new Date(),key=t.toLocaleDateString('en-CA',{timeZone:'Africa/Johannesburg'})+'T'+String(t.getHours()).padStart(2,'0')+':00',i=a.h.time.indexOf(key);if(i>=0){pr=a.h.precipitation_probability[i];hm=(a.h.precipitation||[])[i]||0}}catch(e){}
+  const c=a.c.weather_code,mm=Math.max(a.c.precipitation||0,hm),p=pr==null?70:pr,f=.35+p/100*1.4;
+  const wet=x=>(x>=51&&x<=67)||(x>=80&&x<=82)||x>=95;const cc=wet(c)?c:null;
+  const base=cc==null?110:cc>=95?260:cc>=80?(cc===82?300:cc===81?220:150):cc>=61?(cc>=65?300:cc>=63?210:130):70;
+  return {n:Math.round(Math.min(420,(base+mm*25)*f)),sp:cc!=null&&cc>=95?1.25:cc!=null&&cc<=57?.55:1+Math.min(.4,mm/10),fine:cc!=null&&cc<=57,thunder:cc!=null&&cc>=95}}
 function rainWanted(){return RAINFX&&!document.hidden&&!nav&&!(me&&(me.speed||0)>3)&&!(typeof HEAT!=='undefined'&&HEAT&&HEAT.hot)&&!document.body.classList.contains('navon')}
 function rainTick(){const k=rainWanted()?rainKind():null;if(k&&!RAIN.on)rainStart(k);else if(!k&&RAIN.on)rainStop();else if(k)RAIN.kind=k}
 function rainStart(k){RAIN.on=true;RAIN.kind=k;let cv=RAIN.cv;if(!cv){cv=RAIN.cv=document.createElement('canvas');cv.id='rainCv';document.body.appendChild(cv)}cv.style.display='block';rainSize();RAIN.drops=[];RAIN.raf=requestAnimationFrame(rainFrame)}
