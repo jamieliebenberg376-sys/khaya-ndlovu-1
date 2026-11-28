@@ -936,7 +936,7 @@ body.tfFilm #top,body.tfFilm #fabs,body.tfFilm #layerBtn,body.tfFilm #navBottom,
 #ntAsk .nan{width:100%;margin-top:10px;border-radius:16px;padding:15px;font:700 16px system-ui,-apple-system,sans-serif;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.35);color:#fff}
 #ntAsk .naf{display:block;margin-top:14px;color:#8f9b8c;font-size:12px}
 #top,#chips,#layerBtn,#fabs,#focusPill,#rec,#statRow,#scaleBar,#homeNag,#spot,#sosBtn,#liveBar,#recenter,#speed,#wxBtn,.wxm{transition:opacity .5s}
-body.clean #top,body.clean #chips,body.clean #layerBtn,body.clean #fabs,body.clean #focusPill,body.clean #rec,body.clean #statRow,body.clean #scaleBar,body.clean #homeNag,body.clean #spot,body.clean #sosBtn,body.clean #liveBar,body.clean #recenter,body.clean #speed,body.clean #wxBtn,body.clean .wxm,body.clean #storyQ,body.clean #offPill,body.clean #gpsWeak,body.clean .maplibregl-ctrl{opacity:0!important;pointer-events:none!important}
+body.clean #top,body.clean #chips,body.clean #layerBtn,body.clean #fabs,body.clean #focusPill,body.clean #rec,body.clean #statRow,body.clean #scaleBar,body.clean #homeNag,body.clean #spot,body.clean #sosBtn,body.clean #liveBar,body.clean #recenter,body.clean #wxBtn,body.clean .wxm,body.clean #storyQ,body.clean #offPill,body.clean #gpsWeak,body.clean .maplibregl-ctrl{opacity:0!important;pointer-events:none!important}
 body.clean #peek{transform:translateY(110%)!important;opacity:0!important;pointer-events:none!important;transition:transform .45s,opacity .45s}
 #cleanBar{position:fixed;left:14px;right:14px;bottom:calc(var(--safe-b,0px) + 14px);z-index:12;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:24px;
   background:rgba(12,22,16,.86);border:1px solid rgba(255,226,154,.28);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
@@ -3822,7 +3822,8 @@ function gapFill(a,b){try{const d=dist(a,b);if(d<60||d>20000)return null;if(!inR
   const r=route(a,b);if(!r||!r.pts||r.pts.length<2||r.len>d*4+400)return null;return r.pts.map(p=>[+p[0].toFixed(6),+p[1].toFixed(6)])}catch(e){return null}}
 function gapSplit(P,max){const out=[];let cur=[];for(const q of P){if(cur.length&&dist(cur[cur.length-1],q)>max){if(cur.length>1)out.push(cur);cur=[]}cur.push(q)}if(cur.length>1)out.push(cur);return out.length?out:[P]}
 function cleanOk(){try{const ae=document.activeElement;return !$('sheet').classList.contains('open')&&$('gate').classList.contains('hide')&&!setupOn()&&!document.body.classList.contains('tfFilm')&&!document.getElementById('ntAsk')&&!(ae&&ae.matches&&ae.matches('input,textarea'))&&!(($('coolCard')||{classList:{contains:()=>false}}).classList.contains('on'))}catch(e){return false}}
-let CLEANSAT=LS.get('cleanSat',true);
+if(!LS.get('satAll1',false)){LS.set('satAll1',true);LS.set('cleanSat',false);LS.set('mode','sat')}
+let CLEANSAT=LS.get('cleanSat',false);
 /* the clean map: satellite switches to the drawn map (cooler, and roads stand out), and a slim floating bar shows your road and speed */
 function cleanSet(v){if(v===CLEAN.on)return;CLEAN.on=v;document.body.classList.toggle('clean',v);
   try{if(v){if(CLEANSAT&&mode==='sat'){CLEAN.satOff=true;mode='map';applyMode()}}else if(CLEAN.satOff){CLEAN.satOff=false;if(!(HEAT&&HEAT.hot)){mode='sat';applyMode()}}}catch(e){}
@@ -4568,15 +4569,17 @@ function routeTicks(){if(!mapReady||!map.getSource('rticks'))return;if(!nav||!na
 /* distance markers on the route are retired: the top bar already shows the distance */
 function navTick(){
   if(!nav||!me)return;
-  const pr=projectOnRoute(nav.segs,me.ll);
+  let pr=projectOnRoute(nav.segs,me.ll);
+  if(nav._r!==nav.r){nav._r=nav.r;nav.lastAlong=0}
+  {const la=nav.lastAlong||0,W=nav.segs.filter(s=>s.cum+s.L>=la-80&&s.cum<=la+500);const pw=W.length?projectOnRoute(W,me.ll):null;if(pw&&(pw.d<pr.d+60||pr.along<la-80||pr.along>la+500))pr=pw}
   // off the route: reroute quickly. Driving away from the line (a missed turn) counts after 25 m, otherwise after 35 m
   {const mv=(me.speed||speedS||0)>1.5&&me.heading!=null;let away=false;
-    if(mv&&pr.d>16){try{const a=pr.along,p1=pointAt(nav.segs,Math.max(0,a-10)),p2=pointAt(nav.segs,Math.min(nav.total,a+10)),rb=bearing(p1,p2);away=Math.abs(((me.heading-rb+540)%360)-180)>55}catch(e){}}
-    if(pr.d>26||away){offCount++;if(offCount>=(away?1:2)&&Date.now()-(nav.rrAt||0)>4000){offCount=0;nav.rrAt=Date.now();const r=navRoute();if(r){const b=buildSteps(r);Object.assign(nav,{r,...b});
+    if(mv&&pr.d>12){try{const a=pr.along,p1=pointAt(nav.segs,Math.max(0,a-10)),p2=pointAt(nav.segs,Math.min(nav.total,a+10)),rb=bearing(p1,p2);away=Math.abs(((me.heading-rb+540)%360)-180)>55}catch(e){}}
+    if(pr.d>20||away){offCount++;if(offCount>=(away||pr.d>35?1:2)&&Date.now()-(nav.rrAt||0)>2500){nav.lastAlong=0;offCount=0;nav.rrAt=Date.now();const r=navRoute();if(r){const b=buildSteps(r);Object.assign(nav,{r,...b});
       // the fastest way back is behind you: say so
       let ut=false;try{if(mv&&b.segs.length){const rb=bearing(b.segs[0].a,pointAt(b.segs,Math.min(b.total,30)));ut=Math.abs(((me.heading-rb+540)%360)-180)>120}}catch(e){}
       nav.uturn=ut;if(ut){toast(T('Missed the turn. Make a U-turn when it is safe'),3500);say(T('Make a U-turn when it is safe'),'rr'+Date.now(),true)}else{toast(T('Rerouting...'),1500);say(T('Rerouting'),'rr'+Date.now())}return navTick()}}}else offCount=0}
-  const along=pr.along,left=Math.max(0,nav.total-along);
+  const along=pr.along,left=Math.max(0,nav.total-along);if(pr.d<20)nav.lastAlong=Math.max(nav.lastAlong||0,along-30);
   // remaining line
   const rem=[pr.q];for(const s of nav.segs){if(s.cum+s.L>along)rem.push(s.b)}
   map.getSource('route').setData({type:'Feature',geometry:{type:'LineString',coordinates:rem},properties:{}});
