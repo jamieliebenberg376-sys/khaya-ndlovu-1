@@ -2138,7 +2138,7 @@ function mapLook(sat,n){const P=(id,k,v)=>{try{map.setPaintProperty(id,k,v)}catc
     P('river-bank','line-opacity',0);P('river','line-opacity',0);P('river-water','line-color','#8fd3ff');P('river-water','line-opacity',.55);
     P('water','fill-color','#3d8fc8');P('water','fill-opacity',.38);P('water-shallow','line-opacity',.25);P('water-mud','line-opacity',0);P('water-line','line-color','#9bdcff');P('water-line','line-opacity',.9);
     P('pan','circle-color','rgba(61,143,200,.45)');P('pan','circle-stroke-color','rgba(155,220,255,.8)');P('farm-tint','fill-opacity',.1)}
-  else if(n){P('road-shadow','line-color','rgba(0,0,0,.5)');P('road-case','line-color','#06080a');P('road','line-color',tr('#5d564a','#8a8170'));
+  else if(n){P('road-shadow','line-color','rgba(0,0,0,.5)');P('road-case','line-color','#06080a');P('road','line-color',tr('#a89f8c','#d8d0bd'));
     P('river-bank','line-color','#25351f');P('river-bank','line-opacity',.9);P('river','line-color','#2e2a22');P('river','line-opacity',1);P('river-water','line-color','#2f6f9e');P('river-water','line-opacity',.9);
     P('water','fill-color','#1d4a6c');P('water','fill-opacity',1);P('water-shallow','line-color','#2d6790');P('water-shallow','line-opacity',.8);P('water-mud','line-color','#2b261d');P('water-mud','line-opacity',.9);P('water-line','line-color','#4f9bd1');P('water-line','line-opacity',.8);
     P('pan','circle-color','#1d4a6c');P('pan','circle-stroke-color','#2b261d');P('farm-tint','fill-opacity',.05)}
@@ -2610,7 +2610,23 @@ function mapPolish(){if(!map||!map.getLayer('res-line'))return;const sat=mode===
     map.setLayoutProperty('cur-lbl','visibility',nav||SELR?'none':'visible')}catch(e){}
   /* every other map label: the same halo, so they all look alike */
   for(const id of['poi','water-lbl','river-lbl','cross-lbl','rtick-lbl','note-lbl','zone-lbl','farm-lbl','contour-lbl'])try{map.setPaintProperty(id,'text-halo-width',1.8);map.setPaintProperty(id,'text-halo-blur',.3)}catch(e){}
+  satLook(sat);
   lightMap(LIGHTMAP||BATSAVE,true)}
+/* satellite view: punchier photos, the reserve spotlighted, roads drawn as thin clean lines over the real tracks, white names */
+let SAT_ORIG=null;
+function satLook(sat){const P=(id,k,v)=>{try{map.setPaintProperty(id,k,v)}catch(e){}},G=(id,k)=>{try{return map.getPaintProperty(id,k)}catch(e){return undefined}};
+  if(!SAT_ORIG){SAT_ORIG={};for(const id of['road','road-case','road-shadow'])SAT_ORIG[id]=G(id,'line-width');for(const id of['road-lbl-1','road-lbl-2','road-lbl-3'])SAT_ORIG[id]=[G(id,'text-color'),G(id,'text-halo-color')]}
+  P('sat','raster-contrast',.2);P('sat','raster-saturation',.25);P('sat','raster-brightness-min',.04);P('sat','raster-brightness-max',isNight?.8:1);P('sat','raster-resampling','linear');
+  P('outside-dim','fill-opacity',.5);
+  if(sat){const tr=(a,b)=>['case',['get','track'],a,b];
+    P('road','line-width',['interpolate',['exponential',1.6],['zoom'],11,tr(.6,1),14,tr(1.4,2.4),17,tr(3,5.5),19,tr(5,9)]);
+    P('road-case','line-width',['interpolate',['exponential',1.6],['zoom'],11,tr(1.6,2.4),14,tr(2.8,4.4),17,tr(5,8.5),19,tr(8,13)]);
+    P('road','line-color',tr('rgba(255,236,190,.75)','rgba(255,250,236,.95)'));P('road-case','line-color','rgba(0,0,0,.5)');P('road-shadow','line-color','rgba(0,0,0,0)');
+    P('road','line-dasharray',['literal',[1,0]]);
+    for(const id of['road-lbl-1','road-lbl-2','road-lbl-3']){P(id,'text-color','#ffffff');P(id,'text-halo-color','rgba(0,0,0,.85)')}
+    P('poi','text-halo-color','rgba(0,0,0,.85)');P('water-lbl','text-halo-color','rgba(0,0,0,.85)');P('water-lbl','text-color','#bfe6ff')}
+  else{for(const id of['road','road-case','road-shadow'])if(SAT_ORIG[id]!==undefined)P(id,'line-width',SAT_ORIG[id]);
+    for(const id of['road-lbl-1','road-lbl-2','road-lbl-3'])if(SAT_ORIG[id]){P(id,'text-color',SAT_ORIG[id][0]);P(id,'text-halo-color',SAT_ORIG[id][1])}}}
 {const am=applyMode;applyMode=function(){am.apply(this,arguments);try{mapPolish()}catch(e){}}}
 map.on('style.load',()=>setTimeout(()=>{try{mapPolish()}catch(e){}},300));setTimeout(()=>{try{mapPolish()}catch(e){}},2500);
 setInterval(()=>{try{if(map.getLayer('cur-lbl'))map.setLayoutProperty('cur-lbl','visibility',nav||SELR?'none':'visible')}catch(e){}},1500);
