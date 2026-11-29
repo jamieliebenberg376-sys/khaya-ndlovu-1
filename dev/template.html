@@ -1138,6 +1138,17 @@ body.searchfull #results .res{padding:12px 18px;border-bottom:1px solid rgba(255
 .wcard,.plcard,.wxcard,.wt3,.rch,.qsc .qsi{border-radius:20px}.wxcard{background:rgba(127,127,127,.1)}
 .chip,.chip2,.wxchips button{border-radius:999px}
 html.nospd body.clean #speed,html.nospd body.clean .cbs{display:none!important}
+#tourOv{position:fixed;inset:0;z-index:95;background:radial-gradient(120% 90% at 50% 0%,#1f4d36,#0d1f15);overflow-y:auto;padding:calc(var(--safe-t) + 20px) 18px calc(var(--safe-b) + 24px);color:#fff}
+.tourc{max-width:460px;margin:0 auto;background:rgba(255,255,255,.06);border:1px solid rgba(255,226,154,.25);border-radius:24px;padding:20px 18px}
+.tourc h2{margin:8px 0 4px;font-size:24px}.tourc .sub{color:#cfe3d4}.tourc label{display:block;font-size:12.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#f2c14e;margin:14px 2px 6px}
+.tourc .inp{width:100%;background:rgba(0,0,0,.3);color:#fff;border:1px solid rgba(255,255,255,.18)}.tour2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tourh{width:58px;height:58px;border-radius:18px;margin:0 auto;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#f2c14e,#c9921f);color:#2a1d00}
+.tourc .err{margin-top:12px;color:#ff8a80;font-weight:700}.tourw{margin-top:16px;padding:12px;border-radius:14px;background:rgba(0,0,0,.25);color:#f2c14e;font-weight:700}
+.tourab{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.tourab .btn{min-height:56px}
+.tstep{display:flex;gap:12px;margin-top:14px;padding:14px;border-radius:18px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1)}.tstep>b{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f2c14e;color:#2a1d00}
+.tstep.ok>b{background:#3fae5a;color:#fff}.tstep.ok>b{font-size:0}.tstep.ok>b::after{content:'✓';font-size:16px}.tstep h3{margin:2px 0 4px;font-size:17px}.tstep p{margin:0;color:#d6e6da;line-height:1.45;font-size:14.5px}
+.tsh{display:inline-flex;vertical-align:-3px;padding:2px 4px;border-radius:6px;background:rgba(255,255,255,.15)}.tdl{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:10px;overflow:hidden}.tdl i{display:block;height:100%;width:0;background:#f2c14e}
+#tourOv .btn[disabled]{opacity:.45}
 #coolCard{position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 118px);z-index:40;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(18,30,22,.94);border:1px solid rgba(233,196,106,.35);color:#f3efe4;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translateY(-16px);opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #coolCard.on{transform:none;opacity:1;pointer-events:auto}#coolCard .cci{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(150deg,#ffb38a,#e5533d);color:#fff}
 #coolCard .cct{flex:1;min-width:0}#coolCard .cct b{display:block;font-size:15.5px}#coolCard .cct small{display:block;color:#c9d3c6;font-size:13px;line-height:1.4;margin-top:2px}#coolCard ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#ffe29a}
@@ -2294,7 +2305,7 @@ async function joinReserve(name,code,claim,pin){
   sights.filter(s=>!(s.what==='Rhino'&&!shareRhino)&&Date.now()-s.t<SIGHT_TTL).forEach(s=>Cloud.outbox.push({op:'add',t:'sightings',row:sightRow(s)}));
   reports.filter(r=>Date.now()-r.t<REPORT_TTL).forEach(r=>Cloud.outbox.push({op:'add',t:'reports',row:reportRow(r)}));
   tracks.forEach(t=>{if(!t.cid)t.cid=cidNew();Cloud.outbox.push({op:'add',t:'drives',row:driveRow(t)})});LS.set('tracks',tracks);
-  saveCloud();sync();armExpiry();setTimeout(rtConnect,500);setTimeout(armHandover,900);setTimeout(reportBuild,1500);return true;
+  saveCloud();sync();armExpiry();setTimeout(rtConnect,500);setTimeout(armHandover,900);setTimeout(reportBuild,1500);if(Cloud.member.role==='guest')setTimeout(tourStart,300);return true;
 }
 const iso=t=>new Date(t).toISOString();
 const sightRow=s=>({client_id:s.cid,what:s.what,note:s.note||null,lat:s.ll[1],lng:s.ll[0],created_at:iso(s.t),expires_at:iso(s.t+ttlOf(s)),...(s.photo?{photo:true}:{}),...(s.still?{still:true}:{}),...(s.kill?{kill:true}:{}),...(s.video?{video:s.video}:{})});
@@ -2653,6 +2664,83 @@ function batSet(on,auto){BATSAVE=on;BATAUTO=!!auto&&on;if(!auto)LS.set('batSave'
   LIGHTMAP=on||LIGHTMAP;lightMap(LIGHTMAP,true)}
 let BATSAT=false;if(BATSAVE)setTimeout(()=>batSet(true),3000);
 try{if(navigator.getBattery)navigator.getBattery().then(b=>{const chk=()=>{const low=b.level<=.2&&!b.charging;if(low&&!BATSAVE){batSet(true,true);toast(T('Battery saver on: battery under 20%'),3500)}else if(!low&&BATAUTO){batSet(false,true)}};b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);chk()})}catch(e){}
+
+/* ============ tourists: scan a code, fill in a form you can't skip, an admin approves (or X) before the map opens ============
+   No new database: uses the existing private messages. Hidden message types (never shown as normal messages):
+   [TQ]<admin id>   admin's app says hello to a new guest, so the guest knows who to send the form to
+   [TF]<json>       the tourist's form, sent to every admin that said hello
+   [TOK] / [TNO]    the admin's answer */
+const TQ=/^\[(TQ|TF|TOK|TNO)\]/;
+let TOUR=LS.get('tour',null);
+const isTourist=()=>!!(Cloud.member&&Cloud.member.role==='guest');
+/* every guest from before tourists existed is signed out now (they can rejoin as a tourist with a code) */
+const TOUR_START=Date.parse('2026-11-29T12:45:00Z');
+function tourWipeOld(){if(!isTourist()||TOUR||Cloud.resuming||/resume=/.test(location.search))return;if((Cloud.member.t||0)<TOUR_START){try{logOut('removed')}catch(e){}}else tourStart()}
+setTimeout(tourWipeOld,6000);setTimeout(()=>{try{tourShow()}catch(e){}},1200);
+function tourStart(){TOUR={st:'form',t:Date.now(),admins:[],sent:[]};LS.set('tour',TOUR);tourShow()}
+function tourShow(){TOUR=LS.get('tour',TOUR);if(isTourist()&&TOUR&&TOUR.st==='ok'&&TOUR.f&&TOUR.f.l&&new Date().toISOString().slice(0,10)>TOUR.f.l){TOUR.st='over';LS.set('tour',TOUR)}if(!isTourist()||!TOUR||(TOUR.st==='ok'&&TOUR.setup)){const o=$('tourOv');if(o)o.remove();return}
+  if(TOUR.st==='ok'){tourSetup();return}
+  let o=$('tourOv');if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o)}
+  if(TOUR.st==='form'||TOUR.st==='over'){const f=TOUR.f||{},over=TOUR.st==='over';
+    o.innerHTML=`<div class="tourc"><div class="tourh">${LI('cal',30)}</div><h2>${over?T('Your stay has ended'):T('Welcome to Khaya Ndlovu')}</h2><div class="sub">${over?T('Staying a bit longer? Pick your new leaving day and an admin will check it.'):T('When do you leave? An admin checks it, then the map opens for you.')}</div>
+      <label>${T('Leaving day')}</label><input class="inp" type="date" id="tL" min="${new Date().toISOString().slice(0,10)}" value="${over?'':f.l||''}">
+      <div class="err hide" id="tErr"></div>
+      <button class="btn pri" id="tGo" style="width:100%;margin-top:14px">${T('Send to the admins')}</button></div>`;
+    $('tGo').onclick=()=>{const l=$('tL').value;const today=new Date().toISOString().slice(0,10);
+      const bad=!l?T('Pick the day you leave'):l<today?T('That day has already passed'):'';
+      if(bad){$('tErr').textContent=bad;$('tErr').classList.remove('hide');return}
+      TOUR.f={n:Cloud.member.name||'',l,a:f.a||today,more:over};TOUR.st='wait';TOUR.sent=[];LS.set('tour',TOUR);tourShow();tourTick()}}
+  else{o.innerHTML=`<div class="tourc" style="text-align:center"><div class="tourh">${LI('hour',30)}</div><h2>${T('Waiting for an admin')}</h2>
+      <div class="sub">${T('Your details have been sent. The map opens as soon as an admin approves you. You can leave this open.')}</div>
+      <div class="tourw">${TOUR.sent.length?T('Sent to')+' '+TOUR.sent.length+' '+(TOUR.sent.length===1?T('admin'):T('admins')):navigator.onLine?T('Finding an admin...'):T('No signal. It sends when you have signal.')}</div>
+      <button class="btn" id="tEdit" style="width:100%;margin-top:14px">${T('Change my details')}</button></div>`;
+    $('tEdit').onclick=()=>{TOUR.st='form';LS.set('tour',TOUR);tourShow()}}}
+async function tourTick(){if(!Cloud.member||!navigator.onLine)return;
+  let L=[];try{L=await rpc('my_direct',{})||[]}catch(e){return}
+  for(const m of L){const b=String(m.body||'');const k=(b.match(TQ)||[])[1];if(!k)continue;
+    if(isTourist()&&TOUR){
+      if(k==='TQ'){const a=b.slice(4).trim();if(a&&!TOUR.admins.includes(a)){TOUR.admins.push(a);LS.set('tour',TOUR)}}
+      if(k==='TOK'){TOUR.st='ok';if(TOUR.f&&TOUR.f.more)TOUR.setup=TOUR.setup||isStandalone();LS.set('tour',TOUR);tourShow();toast(T('You have been approved. Welcome!'),4000)}
+      if(k==='TNO'){LS.set('tour',null);TOUR=null;try{logOut('removed')}catch(e){}}
+      if(k!=='TF')rpc('read_direct',{p_id:m.id}).catch(()=>{})}
+    else if(isAdm()&&k==='TF'){try{tourAsk(JSON.parse(b.slice(4)),m.id)}catch(e){rpc('read_direct',{p_id:m.id}).catch(()=>{})}}
+    else if(k!=='TF')rpc('read_direct',{p_id:m.id}).catch(()=>{})}
+  /* the tourist sends the form to every admin that has said hello */
+  if(isTourist()&&TOUR&&TOUR.st==='wait'&&TOUR.f)for(const a of TOUR.admins){if(TOUR.sent.includes(a))continue;
+    try{await rpc('send_direct',{p_user:a,p_body:'[TF]'+JSON.stringify({...TOUR.f,u:Cloud.sess.uid})});TOUR.sent.push(a);LS.set('tour',TOUR);tourShow()}catch(e){}}
+  /* an admin's app says hello to every new guest, so their form can reach this admin */
+  if(isAdm()){const now=Date.now();if(now-(tourTick.lm||0)<60000)return;tourTick.lm=now;
+    try{const M=await rpc('list_members',{})||[];const hi=new Set(LS.get('tourHi',[]));
+      for(const x of M){if(x.role!=='guest'||x.me||x.locked)continue;const j=x.joined_at?Date.parse(x.joined_at):0;if(j&&j<TOUR_START){try{await rpc('remove_member',{p_user:x.user_id})}catch(e){}hi.add(x.user_id)}}
+      for(const x of M){if(x.role!=='guest'||x.me||hi.has(x.user_id))continue;if(x.joined_at&&now-Date.parse(x.joined_at)>3*864e5)continue;
+        try{await rpc('send_direct',{p_user:x.user_id,p_body:'[TQ]'+Cloud.sess.uid});hi.add(x.user_id)}catch(e){}}
+      LS.set('tourHi',[...hi].slice(-500))}catch(e){}}}
+setInterval(tourTick,15000);setTimeout(tourTick,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tourTick,1500)});
+/* the admin's approval card */
+let TOURQ=[];
+function tourAsk(f,id){if(TOURQ.some(q=>q.id===id))return;TOURQ.push({f,id});tourAskShow()}
+function tourAskShow(){const q=TOURQ[0];if(!q||nav||$('sheet').classList.contains('open'))return;const f=q.f;
+  const nights=f.l?Math.max(0,Math.round((Date.parse(f.l)-Date.parse(new Date().toISOString().slice(0,10)))/864e5)):null;
+  openSheet(`<div style="text-align:center"><div class="tourh">${LI('binoc',30)}</div><h2 style="margin:6px 0 2px">${f.more?T('Tourist wants to stay longer'):T('Tourist wants to join')}</h2><div class="sub">${T('Approve to open the map for them, or X to remove them.')}</div></div>
+    <div class="list sgroup" style="margin-top:12px">
+     <div class="it"><div style="flex:1"><small>${T('Name')}</small><br><b>${esc(f.n||'')}</b></div></div>
+     <div class="it"><div style="flex:1"><small>${f.more?T('Wants to stay longer, now leaving'):T('Leaving')}</small><br><b>${esc(f.l?new Date(f.l).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}):'')}${nights!=null?' · '+nights+' '+(nights===1?T('night'):T('nights')):''}</b></div></div></div>
+    <div class="tourab"><button class="btn red" id="taNo">${LI('x',20)} ${T('Remove')}</button><button class="btn pri" id="taOk">${LI('check',20)} ${T('Approve')}</button></div>`,()=>{
+    const done=()=>{rpc('read_direct',{p_id:q.id}).catch(()=>{});TOURQ.shift();closeSheet();setTimeout(tourAskShow,500)};
+    $('taOk').onclick=async()=>{try{await rpc('send_direct',{p_user:f.u,p_body:'[TOK]'});toast(T('Approved')+': '+(f.n||''));done()}catch(e){toast(errTxt(e),4000)}};
+    $('taNo').onclick=async()=>{try{await rpc('send_direct',{p_user:f.u,p_body:'[TNO]'}).catch(()=>{});await rpc('remove_member',{p_user:f.u});toast(T('Removed')+': '+(f.n||''));done()}catch(e){toast(errTxt(e),4000)}}})}
+setInterval(()=>{if(TOURQ.length)tourAskShow();if(!$('tourDl')||!$('tourDl').disabled)tourShow()},5000);
+function tourSetup(){let o=$('tourOv');if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o)}
+  const phone=/iPhone|iPad|Android/.test(navigator.userAgent),ios=/iPhone|iPad/.test(navigator.userAgent),home=!phone||isStandalone(),off=LS.get('offline',null),got=!!(off&&off.v>=2);
+  o.innerHTML=`<div class="tourc"><div class="tourh">${LI('check',30)}</div><h2>${T('You are approved')}</h2><div class="sub">${T('Two quick steps so the map works anywhere on the reserve, even with no signal at all. You need signal for these steps.')}</div>
+    <div class="tstep${home?' ok':''}"><b>1</b><div><h3>${T('Add the map to your Home Screen')}</h3>${home?`<p>${T('Done. You are using the Home Screen app.')}</p>`:ios?`<p>${T('In Safari: tap the Share button')} <span class="tsh">${LI('share',15)}</span> ${T('at the bottom, scroll down, tap')} <b>${T('Add to Home Screen')}</b>, ${T('then Add. Then open Khaya Ndlovu from your Home Screen and finish here.')}</p>`:`<p>${T('Tap the browser menu (three dots), then')} <b>${T('Install app')}</b> ${T('or')} <b>${T('Add to Home screen')}</b>. ${T('Then open it from your Home Screen and finish here.')}</p>`}</div></div>
+    <div class="tstep${got?' ok':''}"><b>2</b><div><h3>${T('Download the map for no signal')}</h3>${got?`<p>${T('Done. The map is saved on your phone.')}</p>`:`<p>${T('About 25 MB. Best on Wi-Fi.')}</p><button class="btn pri" id="tourDl" style="width:100%;margin-top:8px"${home?'':' disabled'}>${home?T('Download the map'):T('Do step 1 first')}</button><div class="tdl hide" id="tourBar"><i id="tourFill"></i></div><small id="tourTxt"></small>`}</div></div>
+    <div class="tourw">${T('Once both are done, the map, your GPS and navigation work offline no matter what.')}</div>
+    <button class="btn pri" id="tourDone" style="width:100%;margin-top:14px"${home&&got?'':' disabled'}>${home&&got?T('Open the map'):T('Finish both steps to continue')}</button></div>`;
+  if($('tourDl'))$('tourDl').onclick=async()=>{if(!navigator.onLine){toast(T('No signal right now. Try with Wi-Fi or signal.'));return}const b=$('tourDl');b.disabled=true;b.textContent=T('Downloading...');$('tourBar').classList.remove('hide');
+    const r=await downloadOffline((d,n,by)=>{const f=$('tourFill');if(f)f.style.width=Math.round(d/n*100)+'%';const t=$('tourTxt');if(t)t.textContent=Math.round(d/n*100)+'% · '+(by/1048576).toFixed(1)+' MB'});
+    if(!(r.n>r.total*.95)){b.disabled=false;b.textContent=T('Try again');const t=$('tourTxt');if(t)t.textContent=T('The signal dropped. Tap Try again.')}tourSetup()};
+  $('tourDone').onclick=()=>{if($('tourDone').disabled)return;TOUR.setup=true;LS.set('tour',TOUR);LS.set('onboarded',true);tourShow();toast(T('All set. The map works offline now.'),4000)}}
 
 /* ============ rain on the map, like Snapchat: drops fall over the map while it's raining where you are ============ */
 let RAINFX=LS.get('rainFx',true),RAIN={on:false,cv:null,drops:[],raf:0,last:0,kind:null,flash:0,preview:0};
@@ -3078,6 +3166,7 @@ function rawSights(){
   const out=sights.filter(s=>now-s.t<ttlOf(s)).map(s=>({...s,mine:true,by:'You'}));
   (Cloud.remote.sightings||[]).forEach(x=>{if(mine.has(x.client_id))return;const t=Date.parse(x.created_at);if(now-t>=(x.kill?KILL_TTL:SIGHT_TTL))return;out.push({cid:x.client_id,what:x.what,note:x.note,ll:[x.lng,x.lat],t,by:x.name||'Owner',mine:Cloud.sess&&x.user_id===Cloud.sess.uid,photo:!!x.photo,still:!!x.still,kill:!!x.kill,video:x.video||null})});
   if(DM.on)DM.sights.forEach(x=>{if(now-x.t<ttlOf(x))out.push(x)});
+  if(Cloud.member&&Cloud.member.role==='guest')return out.filter(x=>x.mine).sort((a,b)=>a.t-b.t);
   return out.sort((a,b)=>a.t-b.t);
 }
 /* animals move: a newer sighting of the same animal replaces the older one and we draw the path (as the crow flies) */
@@ -4230,7 +4319,7 @@ const pendPosts=()=>FPQ.map(o=>({kind:'p',c:o.id,w:o.what,by:myName(),t:new Date
 /* ---- one post ---- */
 function mediaHtml(p){const M=p.media||[];if(!M.length)return '';const n=M.length;
   return `<div class="pmg n${Math.min(n,4)}">${M.slice(0,4).map((m,k)=>`<div class="pmi${m.k==='vid'?' vid':''}" data-fm="${esc(p.c)}" data-k="${k}"${n===1&&m.w&&m.h?` style="aspect-ratio:${Math.max(.6,Math.min(1.9,m.w/m.h)).toFixed(3)}"`:''}>${m.k==='vid'?(m.sv?`<img alt="" data-svp="${esc(p.c)}">`:m.p?`<img alt="" data-fsrc="${esc(m.p)}">`:'')+`<span class="pplay">${LI('play',26)}</span>${m.d?`<span class="pdur">${fmtSec(m.d)}</span>`:''}`:`<img alt="" data-fsrc="${esc(m.f)}">`}${k===3&&n>4?`<span class="pmore">+${n-4}</span>`:''}</div>`).join('')}</div>`}
-function postCard(p){const t=Date.parse(p.t),isP=p.kind==='p',place=p.lat!=null&&p.lng!=null?postPlace(p):'',likes=+p.likes||0,cm=+p.cm||0,long=p.s&&p.s.length>320;
+function postCard(p){if(Cloud.member&&Cloud.member.role==='guest'&&!p.mine)p={...p,lat:null,lng:null};const t=Date.parse(p.t),isP=p.kind==='p',place=p.lat!=null&&p.lng!=null?postPlace(p):'',likes=+p.likes||0,cm=+p.cm||0,long=p.s&&p.s.length>320;
   return `<div class="post${p.wait?' wait':''}" data-post="${esc(p.c)}"><div class="poh"><span data-prof="${esc(p.u||'')}" data-pn="${esc(p.by||'')}" style="display:flex;cursor:pointer">${avatarHtml(p.mine?(p.av||MYAV):p.av,p.by,36,p.u)}</span><div class="pom"><b data-prof="${esc(p.u||'')}" data-pn="${esc(p.by||'')}" style="cursor:pointer">${NM(esc(p.mine?T('You'):p.by||'Someone'),p.rl,0,p.mine?(p.av||MYAV):p.av)}${badgeFor(p.rl)}</b><small>${esc(ago(t))}${place?` · <span class="poplace" data-pmap="${esc(p.c)}">${esc(place)}</span>`:''}${p.wait?' · '+T('Waiting to post'):''}</small></div>${p.w?`<span class="pow">${AN(p.w,26)}<span>${esc(p.w)}</span></span>`:''}${(p.can||p.mine)&&!p.wait&&!p.local?`<button class="podots" data-pdel="${esc(p.c)}" aria-label="More">${LI('more',18)}</button>`:''}</div>
    ${p.k?'<span class="tag t-kill" style="margin:8px 0 0">On a kill</span>':''}
    ${p.s?`<div class="pos${long?' clip':''}">${esc(p.s)}</div>${long?`<button class="poseem" data-seem>${T('See more')}</button>`:''}`:!isP&&p.mine&&!p.ph?`<button class="poadd" data-addph="${esc(p.c)}">${LI('cam',15)} ${T('Add a photo')}</button>`:''}
@@ -5931,7 +6020,7 @@ async function doUpdate(quiet,need){if(!navigator.onLine){if(!quiet)toast('You n
    A reinstall makes a brand new Home Screen app with an empty memory. Before the sign-in link is made, your settings, saved and recent
    places, home, recorded drives, the map you were on and where you were looking are packed up and travel with the one-time link,
    then are put back in the new app. Sign-in keys, Spotify and the downloaded map files are never sent (the maps download again). */
-const CARRY=['custDone','seeOthers','obHome','obDlSkip','avatar','carIcon','meCol','routeCol','trailCol','spotOn','showDrv','contours','avPending','voice','theme','speedWarn','redOn','redAuto','alertSound','alertOn','alertWhat','vmode','topTurn','tilt','sunRemind','showSpd','showNotes','shareLoc','quiet','northUp','mode','lang','keepAwake','hill','farms','autoRec','focusMode','liveSatPref','liveOn','onboarded','roleSeen','wnSeen','annSeen','dmSeen','sugSeen','wrSeen','obNag','sqAsked','joinSkip','calib','otherNames','recents','favs','home','tracks','cam','pnotes','mymiss'];
+const CARRY=['tour','custDone','seeOthers','obHome','obDlSkip','avatar','carIcon','meCol','routeCol','trailCol','spotOn','showDrv','contours','avPending','voice','theme','speedWarn','redOn','redAuto','alertSound','alertOn','alertWhat','vmode','topTurn','tilt','sunRemind','showSpd','showNotes','shareLoc','quiet','northUp','mode','lang','keepAwake','hill','farms','autoRec','focusMode','liveSatPref','liveOn','onboarded','roleSeen','wnSeen','annSeen','dmSeen','sugSeen','wrSeen','obNag','sqAsked','joinSkip','calib','otherNames','recents','favs','home','tracks','cam','pnotes','mymiss'];
 function carryPack(){const o={};CARRY.forEach(k=>['kn_'+k,'kn_live_'+k].forEach(n=>{try{const v=localStorage.getItem(n);if(v!=null&&v.length<150000)o[n]=v}catch(e){}}));
   let s=JSON.stringify(o);if(s.length>280000){delete o.kn_tracks;delete o.kn_live_tracks;s=JSON.stringify(o)}return s.length>280000?null:o}
 async function carrySend(t){if(!t)return;try{const o=carryPack();if(o)await rpc('handover_carry',{p_token:t,p_data:o})}catch(e){}}
@@ -6103,7 +6192,7 @@ function qrSheet(G,back){openSheet(`<h2>Scan to join</h2><div class="sub">Let th
 /* ============ sightings hub: Today · On the map · Animals ============ */
 function hubSeg(tab){return `<div class="seg" style="margin:2px 0 12px">${[['today','Today'],['map','Map'],['animals','Animals'],['photos','Photos']].map(([k,l])=>`<button data-hub="${k}" class="${tab===k?'sel':''}">${l}</button>`).join('')}</div>`}
 function bindHub(){document.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>sightHub(b.dataset.hub))}
-function sightHub(tab){tab=tab||'today';if(tab==='photos')return albumSheet();if(tab==='feed')return postFeed();
+function sightHub(tab){tab=tab||'today';if(Cloud.member&&Cloud.member.role==='guest'&&(tab==='today'||tab==='map'||tab==='animals'))tab='feed';if(tab==='photos')return albumSheet();if(tab==='feed')return postFeed();
   if(tab==='today')return feedSheet(hubSeg('today'));
   if(tab==='map')return openSheet(hubSeg('map')+sightsSheet(),()=>{bindSights();bindHub()});
   openSheet(hubSeg('animals')+(profilesHtml()||'<h2>Animal profiles</h2><div class="sub">Nothing learned yet. Profiles build up as people mark sightings.</div>'),()=>{bindSights();bindHub()})}
@@ -6251,7 +6340,7 @@ function adminPausePill(){let b=$('pausePill');const on=MS.paused&&isAdm2();if(!
 // 2. private messages
 let DMSG=[];const dmSeen=new Set(LS.get('dmSeen',[]));
 async function loadDirect(){if(!Cloud.member||!navigator.onLine)return;try{DMSG=await rpc('my_direct',{})||[];directPop()}catch(e){}}
-function directPop(){const x=DMSG.find(q=>!dmSeen.has(q.id));if(!x||nav||$('sheet').classList.contains('open')||!$('gate').classList.contains('hide'))return;
+function directPop(){const x=DMSG.find(q=>!dmSeen.has(q.id)&&!/^\[(TQ|TF|TOK|TNO)\]/.test(String(q.body||'')));if(!x||nav||$('sheet').classList.contains('open')||!$('gate').classList.contains('hide'))return;
   openSheet(`<div style="text-align:center;padding-top:4px"><div style="color:#1f4d36">${LI('mail',40)}</div><h2 style="margin:4px 0 2px">Private message</h2><div class="sub">From ${esc(x.from||'An admin')} · ${esc(ago(Date.parse(x.at)))} · only you can see this</div></div>
    <div class="annb">${esc(x.body)}</div><button class="btn pri" id="dmOk" style="width:100%;margin-top:14px">Got it</button>`,()=>{
     $('dmOk').onclick=()=>{dmSeen.add(x.id);LS.set('dmSeen',[...dmSeen].slice(-200));rpc('read_direct',{p_id:x.id}).catch(()=>{});closeSheet();setTimeout(directPop,400)}})}
