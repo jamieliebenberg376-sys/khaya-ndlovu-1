@@ -4579,6 +4579,10 @@ function navTick(){
   // off the route: reroute quickly. Driving away from the line (a missed turn) counts after 25 m, otherwise after 35 m
   {const mv=(me.speed||speedS||0)>1.5&&me.heading!=null;let away=false;
     if(mv&&pr.d>12){try{const a=pr.along,p1=pointAt(nav.segs,Math.max(0,a-10)),p2=pointAt(nav.segs,Math.min(nav.total,a+10)),rb=bearing(p1,p2);away=Math.abs(((me.heading-rb+540)%360)-180)>55}catch(e){}}
+    /* on a road that isn't part of the route around here: you took the wrong road, even if you're still close to the line */
+    let wrongRoad=false;if(mv&&pr.d>8){try{const ne=nearestEdge(me.ll,14);if(ne){const nm=ROADS[ne.e.road].properties.name,la=pr.along;
+      const near=new Set(nav.segs.filter(g=>g.cum+g.L>=la-60&&g.cum<=la+120).map(g=>g.road));if(!near.has(nm))wrongRoad=true}}catch(e){}}
+    if(wrongRoad){nav.wrongN=(nav.wrongN||0)+1}else nav.wrongN=0;if(nav.wrongN>=2)away=true;
     if(pr.d>20||away){offCount++;if(offCount>=(away||pr.d>35?1:2)&&Date.now()-(nav.rrAt||0)>2500){nav.lastAlong=0;offCount=0;nav.rrAt=Date.now();const r=navRoute(mv?me.heading:null);if(r){const b=buildSteps(r);Object.assign(nav,{r,...b});
       // the fastest way back is behind you: say so
       let ut=false;try{if(mv&&b.segs.length){const rb=bearing(b.segs[0].a,pointAt(b.segs,Math.min(b.total,30)));ut=Math.abs(((me.heading-rb+540)%360)-180)>120}}catch(e){}
