@@ -1929,7 +1929,7 @@ function route(from,to){if(!CHECKR.size)ROADS.forEach((f,i)=>{if(f.properties.ch
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
   while(heap.length){const [d,u]=pop();if(done[u])continue;done[u]=1;if(u===T)break;
     const lst=(u<N?adj[u]:[]).concat(ex[u]||[]);
-    for(const {to,w,road} of lst){let wt=TRACKR.has(road)?w*trkF():w;
+    for(const {to,w,road} of lst){let wt=TRACKR.has(road)?(Cloud.member&&Cloud.member.role==='guest'?w*trkF()+50000:w*trkF()):w;
       if(RRHEAD!=null&&u!==T&&to!==T){const pu=pos(u);if(dist(pu,s.q)<40){const pt=pos(to);if(dist(pu,pt)>2&&Math.abs(((bearing(pu,pt)-RRHEAD+540)%360)-180)>100)wt+=(window.__BK||6000)}}const nd=d+((blockedNodes.has(u)||blockedNodes.has(to)||CLOSEDR.has(road)||(AVOIDCHK&&CHECKR.has(road)))?wt+50000:wt)+rpPen(u,to,road,w);if(nd<D[to]){D[to]=nd;P[to]=u;PR[to]=road;push([nd,to])}}}
   if(D[T]===Infinity)return null;
   const pts=[],rds=[];let u=T;while(u!==-1){pts.push(pos(u));rds.push(PR[u]);u=P[u]}
@@ -2736,6 +2736,10 @@ function tourAskShow(){const q=TOURQ[0];if(!q||nav||$('sheet').classList.contain
 setInterval(()=>{if(TOURQ.length)tourAskShow();if(!$('tourDl')||!$('tourDl').disabled)tourShow()},5000);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;try{if($('tourDone'))tourSetup()}catch(x){}});
 window.addEventListener('appinstalled',()=>{try{if(TOUR){TOUR.addedOk=true;LS.set('tour',TOUR);tourSetup()}}catch(x){}});
+const TOUR_ROADS=['road-shadow','road-case','road','road-check','road-lbl-1','road-lbl-2','road-lbl-3','road-callout','cur-glow','cur-lbl'];let TOUR_RF=null;
+function tourRoads(){if(!map||!map.getLayer('road'))return;const on=isTourist();if(!TOUR_RF){TOUR_RF={};TOUR_ROADS.forEach(id=>{if(map.getLayer(id))TOUR_RF[id]=map.getFilter(id)||null})}
+  TOUR_ROADS.forEach(id=>{if(!map.getLayer(id)||!(id in TOUR_RF))return;const f0=TOUR_RF[id],main=['!=',['get','track'],true];try{map.setFilter(id,on?(f0?['all',f0,main]:main):f0)}catch(e){}})}
+setInterval(()=>{try{tourRoads()}catch(e){}},4000);map.on('style.load',()=>setTimeout(()=>{TOUR_RF=null;tourRoads()},600));
 function tourSetup(){let o=$('tourOv');if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o)}
   const phone=/iPhone|iPad|Android/.test(navigator.userAgent),ios=/iPhone|iPad/.test(navigator.userAgent),home=!phone||isStandalone()||(!ios&&TOUR.addedOk),off=LS.get('offline',null),got=!!(off&&off.v>=2);
   o.innerHTML=`<div class="tourc"><div class="tourh">${LI('check',30)}</div><h2>${T('You are approved')}</h2><div class="sub">${T('Two quick steps so the map works anywhere on the reserve, even with no signal at all. You need signal for these steps.')}</div>
@@ -4185,7 +4189,7 @@ const ICON_DOT={other:['#6d5a45','•'],road:['#6d5a45','≡'],home:['#d93025','
 function searchItems(){
   const items=home?[{kind:'home',name:'Home',sub:'Your home point',ll:home.ll}]:[];
   const farmOf=n=>{const f=ROADS.find(r=>r.properties.name===n);return f&&f.properties.farm==='BB'?'Bloubank':'Khaya Ndlovu'};
-  roadNames.forEach(n=>items.push({kind:'road',name:n,sub:farmOf(n)+' road · '+fmtD(roadLen(n))+' long',road:n}));
+  roadNames.forEach(n=>{if(Cloud.member&&Cloud.member.role==='guest'&&TRACKN.has(n))return;items.push({kind:'road',name:n,sub:farmOf(n)+' road · '+fmtD(roadLen(n))+' long',road:n})});
   DATA.pois.features.forEach(f=>items.push({kind:f.properties.kind,name:f.properties.name,sub:(PKIND[f.properties.kind]||'')+(f.properties.note?' · '+f.properties.note:''),ll:f.geometry.coordinates}));
   allSights().forEach(s=>items.push(sightPlace(s)));
   allReports().forEach(r=>items.push({kind:'report',name:r.kind,sub:'Road report · '+ago(r.t)+' · '+r.by+(r.road?' · '+r.road:'')+confTxt(r),ll:r.ll,cid:r.cid,mine:r.mine}));
@@ -4532,9 +4536,9 @@ function selRoad(fs){try{if(!map.getSource('selroad')){map.addSource('selroad',{
 setInterval(()=>{if(SELR&&(!$('sheet').classList.contains('open')||!$('sheetBody').querySelector('[data-selroad]')))selRoad(null)},400);
 function showPlace(x){
   const ll=itemLL(x);
-  if(x.kind==='road'){const fs=ROADS.filter(f=>f.properties.name===x.road);let b=new maplibregl.LngLatBounds();fs.forEach(f=>f.geometry.coordinates.forEach(c=>b.extend(c)));map.fitBounds(b,{padding:{top:140,bottom:260,left:50,right:50},maxZoom:16.5,duration:700});selRoad(fs)}
-  else map.easeTo({center:ll,zoom:Math.max(map.getZoom(),15.5),duration:700});
   if(follow)setFollow(0);
+  if(x.kind==='road'){const fs=ROADS.filter(f=>f.properties.name===x.road);let b=new maplibregl.LngLatBounds();fs.forEach(f=>f.geometry.coordinates.forEach(c=>b.extend(c)));map.fitBounds(b,{padding:{top:Math.max(120,innerHeight*.14),bottom:Math.max(280,innerHeight*.36),left:50,right:50},maxZoom:16.5,pitch:0,bearing:0,duration:700});selRoad(fs)}
+  else map.easeTo({center:ll,zoom:Math.max(map.getZoom(),15.5),pitch:0,bearing:0,duration:700});
   const d=me?fmtD(dist(me.ll,ll))+' straight line':'';if(x.kind==='road'&&CLOSED[x.road]){const c=CLOSED[x.road];x={...x,sub:'Closed'+(c.reason?': '+c.reason:'')+(c.until?' · until '+fmtExp(Date.parse(c.until)):'')+' · '+(x.sub||'')}}
   const r=me?route(me.ll,ll):null;
   const isPoi=PKIND[x.kind]&&x.kind!=='home';const cl=x.kind==='road'&&CLOSED[x.road];
