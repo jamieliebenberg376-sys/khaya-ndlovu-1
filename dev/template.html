@@ -1153,6 +1153,10 @@ html.nospd body.clean #speed,html.nospd body.clean .cbs{display:none!important}
 .tdays button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 0;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font:inherit}
 .tdays button b{font-size:22px;line-height:1.1}.tdays button small{font-size:11.5px;opacity:.75}.tdays button.on{background:#f2c14e;border-color:#f2c14e;color:#2a1d00}.tdays button.on small{opacity:.9}
 .tag.t-guide{background:#0b8bb5;color:#fff}
+.pml{display:flex;flex-direction:column;gap:10px;margin-top:12px}.pmr{padding:14px;border-radius:18px;background:rgba(127,127,127,.09)}
+.pmh{display:flex;align-items:center;gap:12px}.pmh b{display:block;font-size:17px}.pmh small{opacity:.65}
+.pmg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.pmg>div{padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.1)}.pmg small{display:block;font-size:11.5px;opacity:.6}.pmg b{font-size:15px}
+.pmby{display:block;margin-top:8px;font-size:12.5px;opacity:.65}
 #coolCard{position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 118px);z-index:40;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(18,30,22,.94);border:1px solid rgba(233,196,106,.35);color:#f3efe4;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translateY(-16px);opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #coolCard.on{transform:none;opacity:1;pointer-events:auto}#coolCard .cci{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(150deg,#ffb38a,#e5533d);color:#fff}
 #coolCard .cct{flex:1;min-width:0}#coolCard .cct b{display:block;font-size:15.5px}#coolCard .cct small{display:block;color:#c9d3c6;font-size:13px;line-height:1.4;margin-top:2px}#coolCard ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#ffe29a}
@@ -2716,7 +2720,7 @@ async function tourTick(){if(!Cloud.member||!navigator.onLine)return;
   /* an admin's app says hello to every new guest, so their form can reach this admin */
   if(isAdm()){const now=Date.now();if(now-(tourTick.lm||0)<60000)return;tourTick.lm=now;
     try{const M=await rpc('list_members',{})||[];const hi=new Set(LS.get('tourHi',[]));
-      for(const x of M){if(x.role!=='guest'||x.me||x.locked)continue;const j=x.joined_at?Date.parse(x.joined_at):0;if(j&&j<TOUR_START){try{await rpc('remove_member',{p_user:x.user_id})}catch(e){}hi.add(x.user_id)}}
+      seenPeople(M);for(const x of M){if(x.role!=='guest'||x.me||x.locked||isKept(x.user_id))continue;const j=x.joined_at?Date.parse(x.joined_at):0;if(j&&j<TOUR_START){try{await rpc('remove_member',{p_user:x.user_id})}catch(e){}hi.add(x.user_id)}}
       for(const x of M){if(x.role!=='guest'||x.me||hi.has(x.user_id))continue;if(x.joined_at&&now-Date.parse(x.joined_at)>3*864e5)continue;
         try{await rpc('send_direct',{p_user:x.user_id,p_body:'[TQ]'+Cloud.sess.uid});hi.add(x.user_id)}catch(e){}}
       LS.set('tourHi',[...hi].slice(-500))}catch(e){}}}
@@ -6093,7 +6097,7 @@ function applyPlaces(){const byBase={};PLACES.forEach(p=>{if(p.base)byBase[p.bas
   const out=[];ORIG_POIS.forEach(f=>{const e=byBase[f.properties.name];if(!e){out.push(f);return}if(e.removed)return;
     out.push({type:'Feature',properties:{...f.properties,name:e.name,kind:e.kind||f.properties.kind,note:e.note||'',pid:e.id,base:e.base},geometry:{type:'Point',coordinates:[e.lng,e.lat]}})});
   try{guidesFromPlaces()}catch(e){}
-  PLACES.filter(p=>!p.base&&!p.removed&&p.id!=='kn-guides').forEach(p=>out.push({type:'Feature',properties:{name:p.name,kind:p.kind||'other',note:p.note||'',pid:p.id},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}));
+  PLACES.filter(p=>!p.base&&!p.removed&&p.id!=='kn-guides'&&p.id!=='kn-keep').forEach(p=>out.push({type:'Feature',properties:{name:p.name,kind:p.kind||'other',note:p.note||'',pid:p.id},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}));
   DATA.pois.features=out;POIS_BY_NAME={};out.forEach(f=>POIS_BY_NAME[f.properties.name]={note:f.properties.note,pid:f.properties.pid});
   try{if(mapReady&&map.getSource('pois'))map.getSource('pois').setData(DATA.pois)}catch(e){}
   CLOSEDR=new Set();const names=[];Object.entries(CLOSED).forEach(([r,c])=>{if(c.until&&Date.parse(c.until)<Date.now())return;names.push(r);ROADS.forEach((f,i)=>{if(f.properties.name===r)CLOSEDR.add(i)})});
@@ -6282,9 +6286,31 @@ async function loadPeople(){const el=$('gPeople');if(!el)return;let L;await load
   const seen=t=>!t?'':now-Date.parse(t)<5*6e4?' · on the map now':' · last active '+ago(Date.parse(t));
   const act=x=>{if(!admin)return esc(seen(x.last_seen));const p=[];if(x.last_login)p.push('Signed in '+esc(fmtDay(Date.parse(x.last_login))));p.push(!x.last_seen?'not active since the update':now-Date.parse(x.last_seen)<5*6e4?'<b style="color:#188038">active now</b>':'active '+esc(ago(Date.parse(x.last_seen))));return '<br>'+LI('clock',12)+' '+p.join(' · ')};
   const row=x=>`<div class="gg" style="align-items:center"><span class="gav av-${x.locked?'owner':x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="flex:1;min-width:0"><b>${NM(esc(x.name||'No name'),x.role,x.locked,x.avatar)}</b>${x.me?' <span class="tag t-you">You</span>':''}${x.role==='admin'&&!x.locked?' <span class="tag t-admin">Admin</span>':''}${verTag(x.user_id)}<small>${x.role==='guest'?'Invited by '+esc(x.added_by||'an owner')+(x.code_label?' · '+esc(x.code_label):'')+'<br>Until '+esc(fmtExp(Date.parse(x.expires_at)))+' · '+esc(left(Date.parse(x.expires_at)))+' left':(x.added_by&&!/code$/.test(x.added_by)?'Invited by '+esc(x.added_by)+' · ':'')+'Joined '+esc(new Date(x.joined_at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}))+' · never expires'}${act(x)}</small></div>${admin&&!x.me&&!x.locked?`<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${x.role==='owner'?`<button class="sm" data-role="admin" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make admin</button>`:x.role==='admin'?`<button class="sm" data-role="owner" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make owner</button>`:''}<button class="sm red" data-rm="${x.user_id}" data-n="${esc(x.name||'')}">Remove</button></div>`:''}</div>`;
-  const oc=oldCount(L);el.innerHTML=`${admin&&oc?`<div class="rpw" style="margin-top:16px;align-items:center">${LI('down',18)}<div style="flex:1"><b>${oc} ${oc===1?'person is':'people are'} on an old version</b><small>Send them news asking them to update</small></div><button class="ib2" id="remUpd" style="background:#fff;padding:0 12px">Send</button></div>`:''}${peopleSections(L,18)}`;
+  seenPeople(L);const oc=oldCount(L);el.innerHTML=`${admin?`<button class="it lk" id="pastBtn" style="margin-top:14px;width:100%;border-radius:16px;background:rgba(127,127,127,.08)"><span class="lki" style="background:#5f6368;color:#fff">${LI('clock',18)}</span><div style="flex:1;min-width:0;text-align:left"><b>${T('Past members')}</b><br><small>${T('Removed people, how long they were on, give access back')}</small></div><span class="ar">›</span></button>`:''}${admin&&oc?`<div class="rpw" style="margin-top:16px;align-items:center">${LI('down',18)}<div style="flex:1"><b>${oc} ${oc===1?'person is':'people are'} on an old version</b><small>Send them news asking them to update</small></div><button class="ib2" id="remUpd" style="background:#fff;padding:0 12px">Send</button></div>`:''}${peopleSections(L,18)}`;
+  if($('pastBtn'))$('pastBtn').onclick=()=>pastSheet(()=>guestSheet());
   if($('remUpd'))$('remUpd').onclick=async()=>{$('remUpd').textContent='...';await remindUpdate();$('remUpd').textContent='Sent'};
   bindPeople(el,()=>guestSheet())}
+
+/* ============ past members: everyone who was removed, how long they were on, and give access back (no SQL) ============
+   The database only lets access be given back within 7 days of removal. Join dates come from this phone's memory of the people list. */
+function seenPeople(L){if(!Array.isArray(L)||!L.length)return;const S=LS.get('seenPeople',{});L.forEach(x=>{if(!x.user_id)return;const o=S[x.user_id]||{};S[x.user_id]={n:x.name||o.n,r:x.role||o.r,j:x.joined_at||o.j,s:x.last_seen||o.s,c:x.code_label||o.c,by:x.added_by||o.by,l:Date.now()}});LS.set('seenPeople',S)}
+async function keepSet(u){/* someone given access back is never wiped again as an "old guest" */try{const p=(PLACES||[]).find(q=>q.id==='kn-keep');const K=new Set(p&&p.note?p.note.split(','):[]);K.add(gid(u));const note=[...K].slice(-24).join(',');
+  const at=(DATA.pois.features.find(f=>f.properties.kind==='lodge')||DATA.pois.features[0]).geometry.coordinates;await rpc('save_place',{p_id:'kn-keep',p_base:'',p_kind:'other',p_name:'Keep list',p_note:note,p_lat:at[1],p_lng:at[0]});
+  if(p)p.note=note;else PLACES.push({id:'kn-keep',note})}catch(e){}}
+const isKept=u=>{const p=(PLACES||[]).find(q=>q.id==='kn-keep');return !!(p&&p.note&&p.note.split(',').includes(gid(u)))};
+const stayTxt=ms=>{const th=Math.round(ms/36e5),d=Math.floor(th/24),h=th%24;return d>=1?d+' '+(d===1?T('day'):T('days'))+(d<7&&h?' '+h+' h':''):Math.max(1,Math.round(ms/36e5))+' h'};
+async function pastSheet(back){if(!navigator.onLine){toast(T('You need signal for this'));return}
+  let R=[];try{R=await rpc('list_removed',{})||[]}catch(e){toast(errTxt(e),4000);return}const S=LS.get('seenPeople',{}),now=Date.now();
+  const row=(x,k)=>{const p=S[x.u]||{},j=p.j?Date.parse(p.j):null,at=Date.parse(x.at),left=7*864e5-(now-at);
+    return `<div class="pmr"><div class="pmh"><span class="gav av-${x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="flex:1;min-width:0"><b>${esc(x.name||'No name')}</b><small>${esc(ROLE_NM[x.role]||x.role||'')}${x.kind==='banned'?' · '+T('banned'):''}</small></div></div>
+      <div class="pmg"><div><small>${T('Joined')}</small><b>${j?new Date(j).toLocaleDateString([],{day:'numeric',month:'short'}):'–'}</b></div><div><small>${T('Removed')}</small><b>${new Date(at).toLocaleDateString([],{day:'numeric',month:'short'})}</b></div><div><small>${T('Was on for')}</small><b>${j?stayTxt(at-j):'–'}</b></div></div>
+      <small class="pmby">${T('Removed by')} ${esc(x.by||T('the app'))}${p.c?' · '+T('code')+' '+esc(p.c):''}</small>
+      <button class="btn pri" data-back="${esc(x.u)}" data-n="${esc(x.name||'')}" style="width:100%;margin-top:10px">${LI('check',18)} ${T('Give access back')}</button><small class="pmby" style="text-align:center;display:block;margin-top:4px">${T('Possible for another')} ${stayTxt(Math.max(0,left))}</small></div>`};
+  openSheet(`<h2>${T('Past members')}</h2><div class="sub" style="line-height:1.45">${T('People removed in the last 7 days. Give access back and their phone reconnects by itself, with everything they had. After 7 days, send them a new code instead.')}</div>
+    <div class="pml">${R.length?R.map(row).join(''):`<div class="sub" style="margin-top:16px">${T('Nobody has been removed in the last 7 days.')}</div>`}</div>
+    <button class="btn" id="pmBack" style="width:100%;margin-top:14px">${T('Back')}</button>`,()=>{
+    $('pmBack').onclick=()=>back?back():closeSheet();
+    document.querySelectorAll('[data-back]').forEach(b=>b.onclick=async()=>{b.textContent='...';try{await keepSet(b.dataset.back);const r=await rpc('restore_member',{p_user:b.dataset.back});toast((r&&r.name||b.dataset.n||'They')+' '+T('is back on the map. Their phone reconnects by itself.'),4500);pastSheet(back)}catch(e){b.textContent=T('Give access back');toast(errTxt(e),4500)}})})}
 
 /* ============ people: tidy rows, tap for the person's card, actions at the bottom of the card ============ */
 const PEOPLE={};
