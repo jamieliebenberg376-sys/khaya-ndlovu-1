@@ -1149,6 +1149,9 @@ html.nospd body.clean #speed,html.nospd body.clean .cbs{display:none!important}
 .tstep.ok>b{background:#3fae5a;color:#fff}.tstep.ok>b{font-size:0}.tstep.ok>b::after{content:'✓';font-size:16px}.tstep h3{margin:2px 0 4px;font-size:17px}.tstep p{margin:0;color:#d6e6da;line-height:1.45;font-size:14.5px}
 .tsh{display:inline-flex;vertical-align:-3px;padding:2px 4px;border-radius:6px;background:rgba(255,255,255,.15)}.tdl{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:10px;overflow:hidden}.tdl i{display:block;height:100%;width:0;background:#f2c14e}
 #tourOv .btn[disabled]{opacity:.45}
+.tdays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:46vh;overflow-y:auto;padding:2px}
+.tdays button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 0;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font:inherit}
+.tdays button b{font-size:22px;line-height:1.1}.tdays button small{font-size:11.5px;opacity:.75}.tdays button.on{background:#f2c14e;border-color:#f2c14e;color:#2a1d00}.tdays button.on small{opacity:.9}
 #coolCard{position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 118px);z-index:40;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(18,30,22,.94);border:1px solid rgba(233,196,106,.35);color:#f3efe4;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translateY(-16px);opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #coolCard.on{transform:none;opacity:1;pointer-events:auto}#coolCard .cci{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(150deg,#ffb38a,#e5533d);color:#fff}
 #coolCard .cct{flex:1;min-width:0}#coolCard .cct b{display:block;font-size:15.5px}#coolCard .cct small{display:block;color:#c9d3c6;font-size:13px;line-height:1.4;margin-top:2px}#coolCard ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#ffe29a}
@@ -2683,10 +2686,11 @@ function tourShow(){TOUR=LS.get('tour',TOUR);if(isTourist()&&TOUR&&TOUR.st==='ok
   let o=$('tourOv');if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o)}
   if(TOUR.st==='form'||TOUR.st==='over'){const f=TOUR.f||{},over=TOUR.st==='over';
     o.innerHTML=`<div class="tourc"><div class="tourh">${LI('cal',30)}</div><h2>${over?T('Your stay has ended'):T('Welcome to Khaya Ndlovu')}</h2><div class="sub">${over?T('Staying a bit longer? Pick your new leaving day and an admin will check it.'):T('When do you leave? An admin checks it, then the map opens for you.')}</div>
-      <label>${T('Leaving day')}</label><input class="inp" type="date" id="tL" min="${new Date().toISOString().slice(0,10)}" value="${over?'':f.l||''}">
+      <label>${T('Leaving day')}</label><input type="hidden" id="tL" value="${over?'':f.l||''}"><div class="tdays">${Array.from({length:28},(_,k)=>{const d=new Date();d.setDate(d.getDate()+k);const v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return `<button data-tday="${v}" class="${!over&&f.l===v?'on':''}"><small>${k===0?T('Today'):k===1?T('Tmrw'):d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString([],{month:'short'})}</small></button>`}).join('')}</div>
       <div class="err hide" id="tErr"></div>
       <button class="btn pri" id="tGo" style="width:100%;margin-top:14px">${T('Send to the admins')}</button></div>`;
-    $('tGo').onclick=()=>{const l=$('tL').value;const today=new Date().toISOString().slice(0,10);
+    document.querySelectorAll('[data-tday]').forEach(b=>b.onclick=()=>{$('tL').value=b.dataset.tday;document.querySelectorAll('[data-tday]').forEach(x=>x.classList.toggle('on',x===b));$('tErr').classList.add('hide')});
+    $('tGo').onclick=()=>{const l=$('tL').value;const n=new Date(),today=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
       const bad=!l?T('Pick the day you leave'):l<today?T('That day has already passed'):'';
       if(bad){$('tErr').textContent=bad;$('tErr').classList.remove('hide');return}
       TOUR.f={n:Cloud.member.name||'',l,a:f.a||today,more:over};TOUR.st='wait';TOUR.sent=[];LS.set('tour',TOUR);tourShow();tourTick()}}
