@@ -1157,6 +1157,13 @@ html.nospd body.clean #speed,html.nospd body.clean .cbs{display:none!important}
 .pmh{display:flex;align-items:center;gap:12px}.pmh b{display:block;font-size:17px}.pmh small{opacity:.65}
 .pmg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.pmg>div{padding:8px 10px;border-radius:12px;background:rgba(127,127,127,.1)}.pmg small{display:block;font-size:11.5px;opacity:.6}.pmg b{font-size:15px}
 .pmby{display:block;margin-top:8px;font-size:12.5px;opacity:.65}
+.ccard{margin-top:12px;padding:14px;border-radius:20px;background:rgba(127,127,127,.08);box-shadow:inset 0 0 0 1px var(--hair)}
+.cdays{grid-template-columns:repeat(4,1fr);max-height:none}.cdays button{background:rgba(127,127,127,.12);color:inherit;border-color:var(--hair)}.cdays button.on{background:#f2c14e;color:#2a1d00;border-color:#f2c14e}.cdays button.on small{opacity:.8;color:#2a1d00}
+.pml2{display:flex;flex-direction:column;border-radius:18px;background:rgba(127,127,127,.08);overflow:hidden}
+.pmrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;background:none;color:inherit;font:inherit;text-align:left}.pmrow+.pmrow{border-top:1px solid var(--hair)}
+.pmm{flex:1;min-width:0}.pmm b{display:block;font-size:16px}.pmm small{display:block;opacity:.65;font-size:12.5px;line-height:1.35}
+.vamk{display:flex;flex-direction:column;align-items:center}.vamk span{background:#c77dff;color:#fff;font:700 12.5px system-ui,-apple-system,sans-serif;padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.35);white-space:nowrap;order:-1;margin-bottom:4px}
+.vamk i{width:16px;height:16px;border-radius:50%;background:#c77dff;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.3)}
 #coolCard{position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 118px);z-index:40;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(18,30,22,.94);border:1px solid rgba(233,196,106,.35);color:#f3efe4;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translateY(-16px);opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #coolCard.on{transform:none;opacity:1;pointer-events:auto}#coolCard .cci{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(150deg,#ffb38a,#e5533d);color:#fff}
 #coolCard .cct{flex:1;min-width:0}#coolCard .cct b{display:block;font-size:15.5px}#coolCard .cct small{display:block;color:#c9d3c6;font-size:13px;line-height:1.4;margin-top:2px}#coolCard ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#ffe29a}
@@ -5840,7 +5847,7 @@ $('menuBtn').onclick=()=>{
     if($('tBest'))$('tBest').onclick=()=>bestSheet();
     if($('tAnn'))$('tAnn').onclick=()=>{loadAnn();annSheet()};
     if($('tJoin'))$('tJoin').onclick=()=>{closeSheet();showGate()};
-    if($('tPeople'))$('tPeople').onclick=()=>guestSheet();
+    if($('tPeople'))$('tPeople').onclick=()=>guestSheet('people');
     if($('tHome'))$('tHome').onclick=()=>homeSheet();
     if($('lAnn'))$('lAnn').onclick=()=>{loadAnn();annSheet()};
     $('tDrives').onclick=()=>openSheet(tracksSheet(),bindTracks);
@@ -6246,40 +6253,44 @@ function joinSheet(){
 const rpc=(fn,a)=>api('/rest/v1/rpc/'+fn,{method:'POST',body:JSON.stringify(a||{})});
 const endOfDay=d=>{const x=new Date(Date.now()+d*864e5);x.setHours(23,59,0,0);return x};
 const dtLocal=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())};
-async function guestSheet(){
-  if(!navigator.onLine){toast('You need signal to manage guest codes');return}
-  const admin=Cloud.member.role==='admin',owner=Cloud.member.role!=='guest';let kind='guest';
-  openSheet(`<h2>Guest codes</h2><div class="sub" style="line-height:1.45" id="gIntro">Give a visitor a code. Each code is for one person and works once. When the end date comes, they are logged out.</div>
-  ${owner?`<div class="seg" style="margin-top:12px" id="gKind"><button data-k="guest" class="sel">Guest</button><button data-k="owner">Owner</button>${admin?'<button data-k="admin">Admin</button>':''}</div>`:''}
-  <details class="permd"><summary><span id="gPermsT">What a guest can do</span>${LI('down',16)}</summary><div id="gPerms">${permsHtml('guest')}</div></details><input class="inp" id="gLabel" placeholder="Who is it for? e.g. Smith family" maxlength="40">
-  <div id="gWhen"><div class="gpres">${[['Today',0],['3 days',2],['1 week',6],['1 month',29]].map(([l,d],i)=>`<button class="chip${i==1?' sel':''}" data-d="${d}">${l}</button>`).join('')}</div>
-  <div class="sub" style="margin-top:12px">Ends</div><input class="inp" id="gExp" type="datetime-local" style="margin-top:4px"></div>
-  <button class="btn pri" id="gMake" style="width:100%;margin-top:12px">Create guest code</button><div class="sub" id="gQuota" style="text-align:center;margin-top:6px"></div>
-  <div id="gNew"></div>
-  <div class="sub" style="margin-top:18px"><b>Codes</b> · every code and who used it</div><div id="gList"><div class="it"><small>Loading...</small></div></div>
-  <div id="gPeople"><div class="it"><small>Loading owners and guests...</small></div></div>
-  <button class="btn" id="gSet" style="width:100%;margin-top:16px">Shared map settings</button>`,()=>{
-    loadQuota();const ex=$('gExp');ex.value=dtLocal(endOfDay(2));ex.min=dtLocal(new Date());
-    document.querySelectorAll('.gpres .chip').forEach(b=>b.onclick=()=>{document.querySelectorAll('.gpres .chip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');ex.value=dtLocal(endOfDay(+b.dataset.d))});
-    ex.oninput=()=>document.querySelectorAll('.gpres .chip').forEach(x=>x.classList.remove('sel'));
+async function guestSheet(tab){
+  if(!navigator.onLine){toast(T('You need signal to manage codes'));return}
+  const admin=Cloud.member.role==='admin',guide=isGuide()&&!admin&&!Cloud.member.locked,owner=Cloud.member.role!=='guest';let kind='guest',endK=guide?3:2;tab=tab||'new';
+  const maxD=guide?3:29;/* guides: today plus 3 more days = 4 days at most */
+  const dayBtns=()=>Array.from({length:maxD+1},(_,k)=>{const d=new Date();d.setDate(d.getDate()+k);return `<button data-end="${k}" class="${k===endK?'on':''}"><small>${k===0?T('Today'):k===1?T('Tmrw'):d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString([],{month:'short'})}</small></button>`}).join('');
+  const kinds=[['guest',T('Tourist')],...(guide?[]:[['owner',T('House owner')]]),...(admin?[['admin',T('Admin')]]:[])];
+  openSheet(`<h2>${T('Codes')}</h2>
+  <div class="seg" id="cTabs" style="margin-top:10px"><button data-t="new">${T('New code')}</button><button data-t="codes">${T('Codes')}</button>${owner&&!guide?`<button data-t="people">${T('People')}</button>`:''}</div>
+  <div id="cNew">
+    ${kinds.length>1?`<div class="msec">${T('Who is it for')}</div><div class="seg" id="gKind">${kinds.map(([k,l],i)=>`<button data-k="${k}" class="${i?'':'sel'}">${l}</button>`).join('')}</div>`:''}
+    <div class="ccard"><div class="sub" id="gIntro" style="margin:0 0 10px">${guide?T('Make a code for a tourist. It works for up to 4 days. An admin approves them before the map opens.'):T('Each code is for one person and works once. Tourists choose their leaving day and an admin approves them.')}</div>
+      <input class="inp" id="gLabel" placeholder="${T('Their name, e.g. Smith family')}" maxlength="40">
+      <div id="gWhen"><div class="msec" style="margin-top:14px">${T('Code works until')}${guide?' · '+T('max 4 days'):''}</div><div class="tdays cdays" id="gDays">${dayBtns()}</div></div>
+      <details class="permd" style="margin-top:12px"><summary><span id="gPermsT">${T('What they can do')}</span>${LI('down',16)}</summary><div id="gPerms">${permsHtml('guest')}</div></details>
+      <button class="btn pri" id="gMake" style="width:100%;margin-top:12px">${LI('plus',18)} ${T('Create tourist code')}</button><div class="sub" id="gQuota" style="text-align:center;margin-top:6px"></div></div>
+    <div id="gNew"></div></div>
+  <div id="cCodes" class="hide"><div class="sub" style="margin:4px 2px 8px">${T('Every code and who used it')}</div><div id="gList"><div class="it"><small>${T('Loading...')}</small></div></div></div>
+  <div id="cPeople" class="hide"><div id="gPeople"><div class="it"><small>${T('Loading...')}</small></div></div>${admin?`<button class="btn" id="gSet" style="width:100%;margin-top:16px">${T('Shared map settings')}</button>`:''}</div>`,()=>{
+    const show=t=>{tab=t;document.querySelectorAll('#cTabs [data-t]').forEach(b=>b.classList.toggle('sel',b.dataset.t===t));$('cNew').classList.toggle('hide',t!=='new');$('cCodes').classList.toggle('hide',t!=='codes');$('cPeople').classList.toggle('hide',t!=='people');
+      if(t==='codes'&&!show.c){show.c=1;loadGuests()}if(t==='people'&&!show.p){show.p=1;loadPeople()}};
+    document.querySelectorAll('#cTabs [data-t]').forEach(b=>b.onclick=()=>show(b.dataset.t));show(tab);
+    loadQuota();
+    const bindDays=()=>document.querySelectorAll('#gDays [data-end]').forEach(b=>b.onclick=()=>{endK=+b.dataset.end;document.querySelectorAll('#gDays [data-end]').forEach(x=>x.classList.toggle('on',x===b))});bindDays();
     document.querySelectorAll('#gKind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('#gKind [data-k]').forEach(x=>x.classList.toggle('sel',x===b));
-      $('gWhen').style.display=kind==='guest'?'':'none';$('gMake').textContent='Create '+kind+(kind==='guest'?' code':' invite');
-      $('gLabel').placeholder=kind==='guest'?'Who is it for? e.g. Smith family':'Their name, e.g. Michael';
-      if($('gPerms')){$('gPerms').innerHTML=permsHtml(kind);$('gPermsT').textContent='What '+(kind==='admin'?'an admin':'a'+(kind==='owner'?'n owner':' guest'))+' can do'}
-      $('gIntro').textContent=kind==='guest'?'Give a visitor a code. Each code is for one person and works once. When the end date comes, they are logged out.':'A one-time invite for a new '+kind+'. Their access never expires unless an admin removes them. The invite itself works for 14 days.'});
-    $('gSet').onclick=()=>cloudSheet();
-    $('gMake').onclick=async()=>{const t=new Date(ex.value);if(kind==='guest'&&(!ex.value||isNaN(t)||t<=new Date())){toast('Pick an end date in the future');return}
-      const btxt=$('gMake').textContent;$('gMake').textContent='Creating...';$('gMake').disabled=true;
-      try{const lbl=$('gLabel').value.trim(),exp=kind==='guest'?t:new Date(Date.now()+14*864e5);let code;
+      $('gWhen').style.display=kind==='guest'?'':'none';$('gMake').innerHTML=LI('plus',18)+' '+(kind==='guest'?T('Create tourist code'):kind==='owner'?T('Create house owner invite'):T('Create admin invite'));
+      $('gPerms').innerHTML=permsHtml(kind);
+      $('gIntro').textContent=kind==='guest'?T('Each code is for one person and works once. Tourists choose their leaving day and an admin approves them.'):T('A one-time invite. Their access never expires unless an admin removes them. The invite itself works for 14 days.')});
+    if($('gSet'))$('gSet').onclick=()=>cloudSheet();
+    $('gMake').onclick=async()=>{if(guide&&kind!=='guest')return;if(kind==='guest'&&(endK<0||endK>maxD)){toast(T('Pick a day'));return}
+      const btxt=$('gMake').innerHTML;$('gMake').textContent=T('Creating...');$('gMake').disabled=true;
+      try{const lbl=$('gLabel').value.trim(),exp=kind==='guest'?endOfDay(endK):new Date(Date.now()+14*864e5);let code;
         try{code=await rpc('create_code',{p_label:lbl,p_expires:exp.toISOString(),p_kind:kind})}catch(e){if(kind==='guest'&&/404|PGRST202|Could not find/.test(e.message))code=await rpc('create_guest_code',{p_label:lbl,p_expires:exp.toISOString()});else throw e}
         const G={code,label:lbl,exp:exp.getTime(),kind};
-        $('gNew').innerHTML=`<div class="qrw qrnew">${qrSvg(guestLink(G),230)}<b>${T('Scan to join')}</b><small>${T('Point their phone camera at this. The map opens and only asks for their name.')}</small><div class="qrc mono">${esc(G.code)}</div></div><button class="btn pri" id="gShare" style="width:100%;margin-top:12px">${LI('mail',18)} ${T('Or send it')}</button>`;
-        $('gShare').onclick=()=>sendGuest(G);
-        $('gLabel').value='';loadGuests();loadQuota()}
-      catch(e){toast(/admins only/.test(e.message)?'Only admins can make admin invites':/owners only/.test(e.message)?'Only owners can make guest codes':/codes for this month|at most/.test(e.message)?errTxt(e).replace(/^Database said: /,''):'Could not create the code: '+String(e.message||e).slice(0,70),5000)}
-      $('gMake').textContent=btxt;$('gMake').disabled=false};
-    loadGuests();loadPeople()});
-}
+        $('gNew').innerHTML=`<div class="qrw qrnew">${qrSvg(guestLink(G),230)}<b>${lbl?esc(lbl):T('Scan to join')}</b><small>${T('Point their phone camera at this. The map opens and asks for their leaving day.')}</small><div class="qrc mono">${esc(G.code)}</div></div><button class="btn pri" id="gShare" style="width:100%;margin-top:12px">${LI('mail',18)} ${T('Or send it')}</button>`;
+        $('gShare').onclick=()=>sendGuest(G);$('gLabel').value='';show.c=0;loadQuota();setTimeout(()=>$('gNew').scrollIntoView({behavior:'smooth',block:'start'}),50)}
+      catch(e){toast(/admins only/.test(e.message)?T('Only admins can make admin invites'):/owners only/.test(e.message)?T('Only house owners can make codes'):/codes for this month|at most/.test(e.message)?errTxt(e).replace(/^Database said: /,''):T('Could not create the code')+': '+String(e.message||e).slice(0,70),5000)}
+      $('gMake').innerHTML=btxt;$('gMake').disabled=false}})}
+
 async function loadPeople(){const el=$('gPeople');if(!el)return;let L;await loadVers();
   try{L=await rpc('list_members');if(!Array.isArray(L))L=[]}catch(e){el.innerHTML=/404|PGRST202|Could not find/.test(e.message)?'<div class="sub" style="margin-top:14px">The owners list needs the admin_members.sql update in Supabase.</div>':'';return}
   const admin=Cloud.member.role==='admin',now=Date.now();
@@ -6288,10 +6299,10 @@ async function loadPeople(){const el=$('gPeople');if(!el)return;let L;await load
   const act=x=>{if(!admin)return esc(seen(x.last_seen));const p=[];if(x.last_login)p.push('Signed in '+esc(fmtDay(Date.parse(x.last_login))));p.push(!x.last_seen?'not active since the update':now-Date.parse(x.last_seen)<5*6e4?'<b style="color:#188038">active now</b>':'active '+esc(ago(Date.parse(x.last_seen))));return '<br>'+LI('clock',12)+' '+p.join(' · ')};
   const row=x=>`<div class="gg" style="align-items:center"><span class="gav av-${x.locked?'owner':x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="flex:1;min-width:0"><b>${NM(esc(x.name||'No name'),x.role,x.locked,x.avatar)}</b>${x.me?' <span class="tag t-you">You</span>':''}${x.role==='admin'&&!x.locked?' <span class="tag t-admin">Admin</span>':''}${verTag(x.user_id)}<small>${x.role==='guest'?'Invited by '+esc(x.added_by||'an owner')+(x.code_label?' · '+esc(x.code_label):'')+'<br>Until '+esc(fmtExp(Date.parse(x.expires_at)))+' · '+esc(left(Date.parse(x.expires_at)))+' left':(x.added_by&&!/code$/.test(x.added_by)?'Invited by '+esc(x.added_by)+' · ':'')+'Joined '+esc(new Date(x.joined_at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}))+' · never expires'}${act(x)}</small></div>${admin&&!x.me&&!x.locked?`<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${x.role==='owner'?`<button class="sm" data-role="admin" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make admin</button>`:x.role==='admin'?`<button class="sm" data-role="owner" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make owner</button>`:''}<button class="sm red" data-rm="${x.user_id}" data-n="${esc(x.name||'')}">Remove</button></div>`:''}</div>`;
   seenPeople(L);const oc=oldCount(L);el.innerHTML=`${admin?`<button class="it lk" id="pastBtn" style="margin-top:14px;width:100%;border-radius:16px;background:rgba(127,127,127,.08)"><span class="lki" style="background:#5f6368;color:#fff">${LI('clock',18)}</span><div style="flex:1;min-width:0;text-align:left"><b>${T('Past members')}</b><br><small>${T('Removed people, how long they were on, give access back')}</small></div><span class="ar">›</span></button><button class="it lk" id="vaBtn" style="margin-top:8px;width:100%;border-radius:16px;background:rgba(127,127,127,.08)"><span class="lki" style="background:#1a73e8;color:#fff">${LI('eye',18)}</span><div style="flex:1;min-width:0;text-align:left"><b>${T('See the map as...')}</b><br><small>${T('A tourist, guide, house owner or admin')}</small></div><span class="ar">›</span></button>`:''}${admin&&oc?`<div class="rpw" style="margin-top:16px;align-items:center">${LI('down',18)}<div style="flex:1"><b>${oc} ${oc===1?'person is':'people are'} on an old version</b><small>Send them news asking them to update</small></div><button class="ib2" id="remUpd" style="background:#fff;padding:0 12px">Send</button></div>`:''}${peopleSections(L,18)}`;
-  if($('pastBtn'))$('pastBtn').onclick=()=>pastSheet(()=>guestSheet());
-  if($('vaBtn'))$('vaBtn').onclick=()=>viewAsPick(()=>guestSheet());
+  if($('pastBtn'))$('pastBtn').onclick=()=>pastSheet(()=>guestSheet('people'));
+  if($('vaBtn'))$('vaBtn').onclick=()=>viewAsPick(()=>guestSheet('people'));
   if($('remUpd'))$('remUpd').onclick=async()=>{$('remUpd').textContent='...';await remindUpdate();$('remUpd').textContent='Sent'};
-  bindPeople(el,()=>guestSheet())}
+  bindPeople(el,()=>guestSheet('people'))}
 
 /* ============ past members: everyone who was removed, how long they were on, and give access back (no SQL) ============
    The database only lets access be given back within 7 days of removal. Join dates come from this phone's memory of the people list. */
@@ -6302,18 +6313,29 @@ async function keepSet(u){/* someone given access back is never wiped again as a
 const isKept=u=>{const p=(PLACES||[]).find(q=>q.id==='kn-keep');return !!(p&&p.note&&p.note.split(',').includes(gid(u)))};
 const stayTxt=ms=>{const th=Math.round(ms/36e5),d=Math.floor(th/24),h=th%24;return d>=1?d+' '+(d===1?T('day'):T('days'))+(d<7&&h?' '+h+' h':''):Math.max(1,Math.round(ms/36e5))+' h'};
 async function pastSheet(back){if(!navigator.onLine){toast(T('You need signal for this'));return}
-  let R=[];try{R=await rpc('list_removed',{})||[]}catch(e){toast(errTxt(e),4000);return}const S=LS.get('seenPeople',{}),now=Date.now();
-  const row=(x,k)=>{const p=S[x.u]||{},j=p.j?Date.parse(p.j):null,at=Date.parse(x.at),left=7*864e5-(now-at);
-    return `<div class="pmr"><div class="pmh"><span class="gav av-${x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="flex:1;min-width:0"><b>${esc(x.name||'No name')}</b><small>${esc(ROLE_NM[x.role]||x.role||'')}${x.kind==='banned'?' · '+T('banned'):''}</small></div></div>
-      <div class="pmg"><div><small>${T('Joined')}</small><b>${j?new Date(j).toLocaleDateString([],{day:'numeric',month:'short'}):'–'}</b></div><div><small>${T('Removed')}</small><b>${new Date(at).toLocaleDateString([],{day:'numeric',month:'short'})}</b></div><div><small>${T('Was on for')}</small><b>${j?stayTxt(at-j):'–'}</b></div></div>
-      <small class="pmby">${T('Removed by')} ${esc(x.by||T('the app'))}${p.c?' · '+T('code')+' '+esc(p.c):''}</small>
-      <button class="btn pri" data-back="${esc(x.u)}" data-n="${esc(x.name||'')}" style="width:100%;margin-top:10px">${LI('check',18)} ${T('Give access back')}</button><small class="pmby" style="text-align:center;display:block;margin-top:4px">${T('Possible for another')} ${stayTxt(Math.max(0,left))}</small></div>`};
-  openSheet(`<h2>${T('Past members')}</h2><div class="sub" style="line-height:1.45">${T('People removed in the last 7 days. Give access back and their phone reconnects by itself, with everything they had. After 7 days, send them a new code instead.')}</div>
-    <div class="pml">${R.length?R.map(row).join(''):`<div class="sub" style="margin-top:16px">${T('Nobody has been removed in the last 7 days.')}</div>`}</div>
+  let R=[],M=[];try{[R,M]=await Promise.all([rpc('list_removed',{}),rpc('list_members',{}).catch(()=>[])]);R=R||[];M=Array.isArray(M)?M:[]}catch(e){toast(errTxt(e),4000);return}
+  seenPeople(M);const S=LS.get('seenPeople',{}),now=Date.now(),cur=new Set(M.map(x=>x.user_id)),recent=new Set(R.map(x=>x.u));
+  const old=Object.entries(S).filter(([u,p])=>!cur.has(u)&&!recent.has(u)&&p.n).map(([u,p])=>({u,...p})).sort((a,b)=>(b.l||0)-(a.l||0)).slice(0,40);
+  const av=(n,r)=>`<span class="gav av-${r||'owner'}">${esc((n||'?').trim()[0]||'?').toUpperCase()}</span>`;
+  const rrow=(x,k)=>{const p=S[x.u]||{},j=p.j?Date.parse(p.j):null,at=Date.parse(x.at);
+    return `<button class="pmrow" data-pm="${k}">${av(x.name,x.role)}<span class="pmm"><b>${esc(x.name||'No name')}</b><small>${esc(x.role==='guest'?T('Tourist'):ROLE_NM[x.role]||x.role||'')}${j?' · '+T('on for')+' '+stayTxt(at-j):''} · ${T('removed')} ${esc(ago(at))}</small></span><span class="ar">›</span></button>`};
+  const orow=x=>`<div class="pmrow">${av(x.n,x.r)}<span class="pmm"><b>${esc(x.n)}</b><small>${esc(x.r==='guest'?T('Tourist'):ROLE_NM[x.r]||'')}${x.j?' · '+T('joined')+' '+new Date(x.j).toLocaleDateString([],{day:'numeric',month:'short'}):''} · ${T('last seen in the list')} ${esc(ago(x.l))}</small></span><button class="sm" data-newc="${esc(x.n)}">${T('New code')}</button></div>`;
+  openSheet(`<h2>${T('Past members')}</h2><div class="sub" style="line-height:1.45">${T('Everyone who was removed. Tap someone to see how long they were on and to give access back.')}</div>
+    <div class="msec" style="margin-top:16px">${T('Last 7 days')} · ${R.length}</div><div class="pml2">${R.length?R.map(rrow).join(''):`<div class="sub" style="padding:10px 4px">${T('Nobody removed in the last 7 days.')}</div>`}</div>
+    ${old.length?`<div class="msec" style="margin-top:16px">${T('Earlier')} · ${old.length}</div><div class="sub" style="margin:-2px 2px 6px;font-size:12.5px">${T('Removed more than 7 days ago, so their access cannot be given back. Make them a new code instead.')}</div><div class="pml2">${old.map(orow).join('')}</div>`:''}
     <button class="btn" id="pmBack" style="width:100%;margin-top:14px">${T('Back')}</button>`,()=>{
     $('pmBack').onclick=()=>back?back():closeSheet();
-    document.querySelectorAll('[data-back]').forEach(b=>b.onclick=async()=>{b.textContent='...';try{await keepSet(b.dataset.back);const r=await rpc('restore_member',{p_user:b.dataset.back});toast((r&&r.name||b.dataset.n||'They')+' '+T('is back on the map. Their phone reconnects by itself.'),4500);pastSheet(back)}catch(e){b.textContent=T('Give access back');toast(errTxt(e),4500)}})})}
-
+    document.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>pastOne(R[+b.dataset.pm],()=>pastSheet(back)));
+    document.querySelectorAll('[data-newc]').forEach(b=>b.onclick=()=>{guestSheet('new');setTimeout(()=>{const i=$('gLabel');if(i)i.value=b.dataset.newc},400)})})}
+function pastOne(x,back){const S=LS.get('seenPeople',{}),p=S[x.u]||{},j=p.j?Date.parse(p.j):null,at=Date.parse(x.at),left=7*864e5-(Date.now()-at);
+  const R=(l,v)=>v?`<div class="it"><div style="flex:1"><small>${l}</small><br><b style="font-weight:600">${v}</b></div></div>`:'';
+  openSheet(`<div class="pc"><span class="gav big av-${x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="min-width:0"><h2 style="margin:0">${esc(x.name||'No name')}</h2><div class="sub">${esc(x.role==='guest'?T('Tourist'):ROLE_NM[x.role]||x.role||'')}${x.kind==='banned'?' · '+T('banned'):''}</div></div></div>
+    <div class="pmg" style="margin-top:14px"><div><small>${T('Joined')}</small><b>${j?new Date(j).toLocaleDateString([],{day:'numeric',month:'short'}):'–'}</b></div><div><small>${T('Removed')}</small><b>${new Date(at).toLocaleDateString([],{day:'numeric',month:'short'})}</b></div><div><small>${T('Was on for')}</small><b>${j?stayTxt(at-j):'–'}</b></div></div>
+    <div class="list sgroup" style="margin-top:12px">${R(T('Removed by'),esc(x.by||T('the app')))}${R(T('Their code'),esc(p.c||''))}${R(T('Invited by'),esc(p.by&&!/code$/.test(p.by)?p.by:''))}</div>
+    <button class="btn pri" id="pmGive" style="width:100%;margin-top:14px;min-height:56px">${LI('check',20)} ${T('Give access back')}</button><div class="sub" style="text-align:center;margin-top:6px">${T('Possible for another')} ${stayTxt(Math.max(0,left))}. ${T('Their phone reconnects by itself, with everything they had.')}</div>
+    <button class="btn" id="pmB" style="width:100%;margin-top:12px">${T('Back')}</button>`,()=>{
+    $('pmB').onclick=back;
+    $('pmGive').onclick=async()=>{const b=$('pmGive');b.textContent='...';try{await keepSet(x.u);const r=await rpc('restore_member',{p_user:x.u});toast((r&&r.name||x.name||'They')+' '+T('is back on the map. Their phone reconnects by itself.'),4500);back()}catch(e){b.innerHTML=LI('check',20)+' '+T('Give access back');toast(errTxt(e),4500)}}})}
 /* ============ people: tidy rows, tap for the person's card, actions at the bottom of the card ============ */
 const PEOPLE={};
 const roleTag=x=>x.role==='owner'&&isGuideU(x.user_id)?' <span class="tag t-guide">Guide</span>':x.locked?' <span class="tag t-db">Database</span>':x.role==='admin'?' <span class="tag t-admin">Admin</span>':x.role==='guest'?' <span class="tag t-guest">Guest</span>':'';
@@ -6369,7 +6391,7 @@ function personSheet(x,back){const admin=Cloud.member&&Cloud.member.role==='admi
      <button class="it lk" id="pBan"><span class="lki" style="background:#7a1a12">${LI('noentry',19)}</span><div style="flex:1;min-width:0"><b style="color:#a8231a">Ban from the map</b><br><small>Removed, and this phone can never join again</small></div><span class="ar">›</span></button>
      <button class="it lk" id="pRm"><span class="lki" style="background:#d93025">${LI('x',19)}</span><div style="flex:1;min-width:0"><b style="color:#d93025">Remove from the map</b><br><small>They are logged out straight away</small></div><span class="ar">›</span></button></div>`:''}
    <button class="btn" id="pBack" style="width:100%;margin-top:14px">Back</button>`,()=>{
-    $('pBack').onclick=()=>back?back():guestSheet();
+    $('pBack').onclick=()=>back?back():guestSheet('people');
     if($('pGuide'))$('pGuide').onclick=async()=>{if(await guideSet(x.user_id,!isGuideU(x.user_id)))personSheet(x,back)};
     if($('pAdm'))$('pAdm').onclick=()=>roleConfirm(x.user_id,x.name||'They','admin');
     if($('pOwn'))$('pOwn').onclick=()=>roleConfirm(x.user_id,x.name||'They','owner');
@@ -6410,13 +6432,26 @@ function directSheet(x,back){openSheet(`<h2>Message ${esc(x.name||'them')}</h2><
     $('dmNo').onclick=back;$('dmGo').onclick=async()=>{const t=$('dmBody').value.trim();if(!t){toast('Write something first');return}$('dmGo').textContent='...';
       try{await rpc('send_direct',{p_user:x.user_id,p_body:t});rtPing();toast('Sent to '+(x.name||'them'));back()}catch(e){toast(errTxt(e),5000);$('dmGo').textContent='Send'}}})}
 // 3. see the map as someone else (only changes what your own screen shows)
-function viewAsStart(x){if(!Cloud.member)return;const real=Cloud.member.realRole||Cloud.member.role;
+/* seeing the map as a person: their last drive and where they were last, like your own track */
+let VAMK=null;
+function vaTrackClear(){try{if(map.getLayer('va-line')){map.removeLayer('va-line');map.removeLayer('va-case')}if(map.getSource('vatrack'))map.removeSource('vatrack')}catch(e){}if(VAMK){VAMK.remove();VAMK=null}}
+async function vaTrack(u,name){vaTrackClear();if(!u||!navigator.onLine)return;let line=null,last=null,when=null;
+  try{const L=await rpc('live_trails',{p_hours:3})||[];const t=L.find(q=>q.u===u);if(t&&t.pts&&t.pts.length>1){line=t.pts.map(p=>[p[0],p[1]]);const e=t.pts[t.pts.length-1];last=[e[0],e[1]];when=e[2]*1000}}catch(e){}
+  try{const R=await api('/rest/v1/live_locs?select=lat,lng,updated_at&user_id=eq.'+u);if(R&&R[0]){const r=R[0];const t=Date.parse(r.updated_at);if(!when||t>when){last=[r.lng,r.lat];when=t}}}catch(e){}
+  if(!line){try{const D=await api('/rest/v1/drives?select=pts,created_at,title&user_id=eq.'+u+'&order=created_at.desc&limit=1');if(D&&D[0]&&Array.isArray(D[0].pts)&&D[0].pts.length>1){line=D[0].pts.map(p=>[p[0],p[1]]);if(!last){last=line[line.length-1];when=Date.parse(D[0].created_at)}}}catch(e){}}
+  if(!line&&!last){toast((name||'They')+' '+T('has no recent drives or location yet'),3500);return}
+  if(line){map.addSource('vatrack',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:line},properties:{}}});
+    map.addLayer({id:'va-case',type:'line',source:'vatrack',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#000','line-opacity':.4,'line-width':8}});
+    map.addLayer({id:'va-line',type:'line',source:'vatrack',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#c77dff','line-width':4.5}})}
+  if(last){const el=document.createElement('div');el.className='vamk';el.innerHTML='<i></i><span>'+esc(name||'')+' · '+esc(ago(when))+'</span>';VAMK=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat(last).addTo(map)}
+  const b=new maplibregl.LngLatBounds();(line||[]).forEach(p=>b.extend(p));if(last)b.extend(last);if(follow)setFollow(0);map.fitBounds(b,{padding:{top:140,bottom:200,left:50,right:50},maxZoom:16,pitch:0,bearing:0,duration:800})}
+function viewAsStart(x){if(!Cloud.member)return;if(x.user_id&&(Cloud.member.locked||(Cloud.member.realRole||Cloud.member.role)==='admin'))setTimeout(()=>vaTrack(x.user_id,x.name),600);const real=Cloud.member.realRole||Cloud.member.role;
   LS.set('viewAs',{name:x.name,role:x.role,real});Cloud.member.realRole=real;Cloud.member.role=x.role;Cloud.member.viewAs=x.name;closeSheet();viewAsPill();refreshOverlays();try{tourRoads()}catch(e){}
   toast('You now see the map like '+(x.name||'them')+' does',3500)}
 function viewAsPick(back){const o=[['guest',T('A tourist'),T('Main roads only, no sightings on the map, feed and photos only'),'binoc'],['guide',T('A guide'),T('Everything a house owner sees'),'binoc'],['owner',T('A house owner'),T('All sightings, all roads'),'home'],['admin',T('An admin'),T('Admin tools too')]];
   openSheet(`<h2>${T('See the map as...')}</h2><div class="sub">${T('Your screen shows only what they can see and do. Tap Exit on the pill to come back.')}</div><div class="list sgroup" style="margin-top:12px">${o.map(([r,l,d,ic])=>LK('va_'+r,l,d,'',ic||'shield','#1a73e8')).join('')}</div><button class="btn" id="vaBack" style="width:100%;margin-top:12px">${T('Back')}</button>`,()=>{
     $('vaBack').onclick=()=>back?back():closeSheet();o.forEach(([r,l])=>{const b=$('va_'+r);if(b)b.onclick=()=>viewAsStart({name:l.replace(/^(A|An) /,''),role:r==='guide'?'owner':r})})})}
-function viewAsStop(){const v=LS.get('viewAs',null);if(Cloud.member&&Cloud.member.realRole){Cloud.member.role=Cloud.member.realRole;delete Cloud.member.realRole;delete Cloud.member.viewAs;saveCloud()}LS.set('viewAs',null);viewAsPill();refreshOverlays();try{tourRoads()}catch(e){}if(v)toast('Back to your own view')}
+function viewAsStop(){vaTrackClear();const v=LS.get('viewAs',null);if(Cloud.member&&Cloud.member.realRole){Cloud.member.role=Cloud.member.realRole;delete Cloud.member.realRole;delete Cloud.member.viewAs;saveCloud()}LS.set('viewAs',null);viewAsPill();refreshOverlays();try{tourRoads()}catch(e){}if(v)toast('Back to your own view')}
 function viewAsPill(){let b=$('viewPill');const v=Cloud.member&&Cloud.member.viewAs;if(!v){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='viewPill';document.body.appendChild(b)}
   b.innerHTML=`<span>${LI('eye',15)}</span><b>Seeing as ${esc(v)} (${esc(ROLE_NM[Cloud.member.role]||Cloud.member.role)})</b><button id="vpX">Exit</button>`;$('vpX').onclick=viewAsStop}
