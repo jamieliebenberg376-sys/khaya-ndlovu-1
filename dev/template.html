@@ -1904,7 +1904,8 @@ function route(from,to){if(!CHECKR.size)ROADS.forEach((f,i)=>{if(f.properties.ch
   const N=nodes.length,S=N,T=N+1;
   const ex=[];ex[S]=[];ex[T]=[];
   const add=(a,b,w,road)=>{(ex[a]=ex[a]||[]).push({to:b,w,road})};
-  add(S,s.e.a,dist(s.q,nodes[s.e.a]),s.e.road);add(S,s.e.b,dist(s.q,nodes[s.e.b]),s.e.road);
+  const back=n=>{if(RRHEAD==null||dist(s.q,nodes[n])<3)return 0;const d=Math.abs(((bearing(s.q,nodes[n])-RRHEAD+540)%360)-180);return d>100?(window.__BK||6000):0};
+  add(S,s.e.a,dist(s.q,nodes[s.e.a])+back(s.e.a),s.e.road);add(S,s.e.b,dist(s.q,nodes[s.e.b])+back(s.e.b),s.e.road);
   add(t.e.a,T,dist(t.q,nodes[t.e.a]),t.e.road);add(t.e.b,T,dist(t.q,nodes[t.e.b]),t.e.road);
   if(s.e===t.e)add(S,T,dist(s.q,t.q),s.e.road);
   const D=new Float64Array(N+2).fill(Infinity),P=new Int32Array(N+2).fill(-1),PR=new Int32Array(N+2).fill(-1),done=new Uint8Array(N+2);
@@ -1914,7 +1915,8 @@ function route(from,to){if(!CHECKR.size)ROADS.forEach((f,i)=>{if(f.properties.ch
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
   while(heap.length){const [d,u]=pop();if(done[u])continue;done[u]=1;if(u===T)break;
     const lst=(u<N?adj[u]:[]).concat(ex[u]||[]);
-    for(const {to,w,road} of lst){const wt=TRACKR.has(road)?w*trkF():w;const nd=d+((blockedNodes.has(u)||blockedNodes.has(to)||CLOSEDR.has(road)||(AVOIDCHK&&CHECKR.has(road)))?wt+50000:wt)+rpPen(u,to,road,w);if(nd<D[to]){D[to]=nd;P[to]=u;PR[to]=road;push([nd,to])}}}
+    for(const {to,w,road} of lst){let wt=TRACKR.has(road)?w*trkF():w;
+      if(RRHEAD!=null&&u!==T&&to!==T){const pu=pos(u);if(dist(pu,s.q)<40){const pt=pos(to);if(dist(pu,pt)>2&&Math.abs(((bearing(pu,pt)-RRHEAD+540)%360)-180)>100)wt+=(window.__BK||6000)}}const nd=d+((blockedNodes.has(u)||blockedNodes.has(to)||CLOSEDR.has(road)||(AVOIDCHK&&CHECKR.has(road)))?wt+50000:wt)+rpPen(u,to,road,w);if(nd<D[to]){D[to]=nd;P[to]=u;PR[to]=road;push([nd,to])}}}
   if(D[T]===Infinity)return null;
   const pts=[],rds=[];let u=T;while(u!==-1){pts.push(pos(u));rds.push(PR[u]);u=P[u]}
   pts.reverse();rds.reverse();// rds[i] = road used to arrive at pts[i]
@@ -4577,10 +4579,10 @@ function navTick(){
   // off the route: reroute quickly. Driving away from the line (a missed turn) counts after 25 m, otherwise after 35 m
   {const mv=(me.speed||speedS||0)>1.5&&me.heading!=null;let away=false;
     if(mv&&pr.d>12){try{const a=pr.along,p1=pointAt(nav.segs,Math.max(0,a-10)),p2=pointAt(nav.segs,Math.min(nav.total,a+10)),rb=bearing(p1,p2);away=Math.abs(((me.heading-rb+540)%360)-180)>55}catch(e){}}
-    if(pr.d>20||away){offCount++;if(offCount>=(away||pr.d>35?1:2)&&Date.now()-(nav.rrAt||0)>2500){nav.lastAlong=0;offCount=0;nav.rrAt=Date.now();const r=navRoute();if(r){const b=buildSteps(r);Object.assign(nav,{r,...b});
+    if(pr.d>20||away){offCount++;if(offCount>=(away||pr.d>35?1:2)&&Date.now()-(nav.rrAt||0)>2500){nav.lastAlong=0;offCount=0;nav.rrAt=Date.now();const r=navRoute(mv?me.heading:null);if(r){const b=buildSteps(r);Object.assign(nav,{r,...b});
       // the fastest way back is behind you: say so
       let ut=false;try{if(mv&&b.segs.length){const rb=bearing(b.segs[0].a,pointAt(b.segs,Math.min(b.total,30)));ut=Math.abs(((me.heading-rb+540)%360)-180)>120}}catch(e){}
-      nav.uturn=ut;if(ut){toast(T('Missed the turn. Make a U-turn when it is safe'),3500);say(T('Make a U-turn when it is safe'),'rr'+Date.now(),true)}else{toast(T('Rerouting...'),1500);say(T('Rerouting'),'rr'+Date.now())}return navTick()}}}else offCount=0}
+      nav.uturn=ut;if(ut){toast(T('This road does not go through. Turn around when it is safe'),3500)}else{toast(T('New route'),1500)}return navTick()}}}else offCount=0}
   const along=pr.along,left=Math.max(0,nav.total-along);if(pr.d<20)nav.lastAlong=Math.max(nav.lastAlong||0,along-30);
   // remaining line
   const rem=[pr.q];for(const s of nav.segs){if(s.cum+s.L>along)rem.push(s.b)}
@@ -4701,7 +4703,9 @@ function routeVia(from,stops,to){const P=[from,...stops.map(itemLL),to];let R=nu
   for(let k=0;k<P.length-1;k++){const r=route(P[k],P[k+1]);if(!r)return null;legs.push(r.len);
     if(!R)R={pts:r.pts.slice(),rds:r.rds.slice(),len:r.len,start:r.start,end:r.end};else{R.rds.push(r.rds[0]);R.pts=R.pts.concat(r.pts);R.rds=R.rds.concat(r.rds);R.len+=r.len;R.end=r.end}}
   R.legs=legs;return R}
-function navRoute(){return nav.stops&&nav.stops.length?routeVia(me.ll,nav.stops,nav.ll):route(me.ll,nav.ll)}
+let RRHEAD=null;
+function navRoute(hd){RRHEAD=hd==null?null:hd;try{return navRoute0()}finally{RRHEAD=null}}
+function navRoute0(){return nav.stops&&nav.stops.length?routeVia(me.ll,nav.stops,nav.ll):route(me.ll,nav.ll)}
 function drawStops(list){try{map.getSource('navstops').setData({type:'FeatureCollection',features:(list||[]).map((s,k)=>({type:'Feature',properties:{n:String(k+1)},geometry:{type:'Point',coordinates:itemLL(s)}}))})}catch(e){}}
 /* the other way: same trip, but stay off most of the main route */
 function nk(p){return NODEK&&NODEK.get(p[0].toFixed(6)+','+p[1].toFixed(6))}
