@@ -2237,6 +2237,7 @@ async function ensureSession0(){
     if(!dead)return;
     const had=!!Cloud.member;setSess(await authCall('signup',{}));if(had){LS.set('devKeyFor','');await recoverDevice('lost sign-in')}return}
   setSess(await authCall('signup',{}))}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 function devKey(){let k=LS.get('devKey','');if(!k||k.length<24){const a=new Uint8Array(24);crypto.getRandomValues(a);k=[...a].map(b=>b.toString(16).padStart(2,'0')).join('');LS.set('devKey',k)}return k}
 // straight call with the current sign-in (no renewal step, so it can run from inside a renewal)
 async function rawRpc(name,body){const r=await fetch(SUPA.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+Cloud.sess.access_token,'Content-Type':'application/json'},body:JSON.stringify(body||{})});const t=await r.text();if(!r.ok)throw new Error(r.status+': '+t.slice(0,160));return t?JSON.parse(t):null}
@@ -2372,7 +2373,7 @@ async function checkStatus(){if(Cloud.resuming)return false;
   if(!st||typeof st!=='object'||Array.isArray(st)||!('member' in st))return false;
   if(!st.member&&!checkStatus.retry){checkStatus.retry=true;try{if(await recoverDevice('not found')){checkStatus.retry=false;return false}await new Promise(r=>setTimeout(r,2500));const s2=await api('/rest/v1/rpc/my_status',{method:'POST',body:'{}'});if(s2&&s2.member){checkStatus.retry=false;return false}}finally{checkStatus.retry=false}}
   if(st.member&&st.invited_by&&Cloud.member&&Cloud.member.inviter!==st.invited_by){Cloud.member.inviter=st.invited_by;saveCloud()}
-  if(st.member)LS.set('goneN',0);else{const n=LS.get('goneN',0)+1;LS.set('goneN',n);if(n<3&&Cloud.member&&Cloud.member.role!=='guest')return false}
+  if(st.member)LS.set('goneN',0);else{if(!navigator.onLine)return false;try{if(await recoverDevice('status check'))return false}catch(e){}const n=LS.get('goneN',0)+1;LS.set('goneN',n);if(n<3&&Cloud.member)return false}
   if(!st.member||!st.active){LS.set('goneN',0);logOut(st.member?(st.revoked_by||!(st.expires_at&&Date.parse(st.expires_at)<=Date.now()+1000)?'revoked':'expired'):'removed',st);return true}
   const exp=st.expires_at?Date.parse(st.expires_at):null;
   try{syncHome(st)}catch(e){}
