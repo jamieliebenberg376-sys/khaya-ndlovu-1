@@ -1152,6 +1152,7 @@ html.nospd body.clean #speed,html.nospd body.clean .cbs{display:none!important}
 .tdays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:46vh;overflow-y:auto;padding:2px}
 .tdays button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 0;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font:inherit}
 .tdays button b{font-size:22px;line-height:1.1}.tdays button small{font-size:11.5px;opacity:.75}.tdays button.on{background:#f2c14e;border-color:#f2c14e;color:#2a1d00}.tdays button.on small{opacity:.9}
+.tag.t-guide{background:#0b8bb5;color:#fff}
 #coolCard{position:fixed;left:12px;right:12px;top:calc(var(--safe-t,0px) + 118px);z-index:40;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:rgba(18,30,22,.94);border:1px solid rgba(233,196,106,.35);color:#f3efe4;box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translateY(-16px);opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #coolCard.on{transform:none;opacity:1;pointer-events:auto}#coolCard .cci{width:42px;height:42px;border-radius:13px;flex:none;display:grid;place-items:center;background:linear-gradient(150deg,#ffb38a,#e5533d);color:#fff}
 #coolCard .cct{flex:1;min-width:0}#coolCard .cct b{display:block;font-size:15.5px}#coolCard .cct small{display:block;color:#c9d3c6;font-size:13px;line-height:1.4;margin-top:2px}#coolCard ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:#ffe29a}
@@ -3033,6 +3034,21 @@ function feedSheet(prefix){const t0=new Date();t0.setHours(0,0,0,0);const raw=ra
     bindHub();document.querySelectorAll('.fth[data-ph]').forEach(async b=>{const im=b.querySelector('img');b.onclick=e=>{e.stopPropagation();lightbox([b.dataset.ph],0,b.dataset.cap)};const u=await photoURL(b.dataset.ph);if(u){im.src=u;b.classList.add('ok')}else b.classList.add('wait')});
     document.querySelectorAll('[data-fc]').forEach(c=>c.onclick=()=>{const cid=c.dataset.fc,h=allSights().find(q=>(q.chain||[q]).some(z=>z.cid===cid));if(h)showPlace(sightPlace(h));else{const x=rawSights().find(z=>z.cid===cid);if(x){setFollow(0);map.easeTo({center:x.ll,zoom:15.5});closeSheet()}}})})}
 /* ============ live member dots ============ */
+/* ============ guides (no SQL): owners the Database account marks as Guides. The list lives in one hidden admin-only place
+   record ('kn-guides'), short ids joined by commas. Guides and tourists always share their location while the map is open;
+   only Database and admin accounts see them. ============ */
+let GUIDES=new Set(LS.get('guides',[]));
+const gid=u=>String(u||'').slice(0,8);
+const isGuideU=u=>GUIDES.has(gid(u));
+const isGuide=()=>!!(Cloud.member&&Cloud.sess&&isGuideU(Cloud.sess.uid));
+function guidesFromPlaces(){const p=(PLACES||[]).find(q=>q.id==='kn-guides');GUIDES=new Set(p&&!p.removed&&p.note?p.note.split(',').filter(Boolean):[]);LS.set('guides',[...GUIDES])}
+async function guideSet(u,on){const k=gid(u);if(on)GUIDES.add(k);else GUIDES.delete(k);const note=[...GUIDES].join(',');if(note.length>200){toast(T('Too many guides for now (about 20). Remove one first.'),4000);GUIDES.delete(k);return false}
+  const at=(DATA.pois.features.find(f=>f.properties.kind==='lodge')||DATA.pois.features[0]).geometry.coordinates;
+  try{await rpc('save_place',{p_id:'kn-guides',p_base:'',p_kind:'other',p_name:'Guides list',p_note:note,p_lat:at[1],p_lng:at[0]});LS.set('guides',[...GUIDES]);toast(on?T('Marked as a guide'):T('No longer a guide'),3000);return true}
+  catch(e){toast(errTxt(e),4000);if(on)GUIDES.delete(k);else GUIDES.add(k);return false}}
+const watched=()=>isGuide()||(Cloud.member&&Cloud.member.role==='guest');
+const canSeeWatched=()=>!!(Cloud.member&&(Cloud.member.locked||(Cloud.member.realRole||Cloud.member.role)==='admin'));
+
 let shareLoc=LS.get('shareLoc',true),LIVE={},liveMk={},LS_={on:false,lastSend:0,anchor:null,stillT:0,status:'',missing:false};
 const MATE_COLS=['#e8710a','#9334e6','#d01884','#188038','#e37400','#c5221f','#007b83','#795548','#b06000','#f4511e','#00897b'];
 function mateCol(uid){let h=0;for(const ch of String(uid))h=(h*31+ch.charCodeAt(0))>>>0;return MATE_COLS[h%MATE_COLS.length]}
@@ -3053,6 +3069,7 @@ function nearHomeSight(win,t0,t1){if(!home)return false;const now=Date.now();ret
 function trimHome(pts,t0,t1){if(!home||!pts||!pts.length||nearHomeSight(0,t0,t1))return pts;return pts.filter(p=>dist(p,home.ll)>=400)}
 function myLiveState(){
   if(SOS&&!SOS.resolved&&Cloud.member&&me&&!sim)return {st:'sos'};
+  if(watched()&&Cloud.on&&me&&!sim&&!calMode&&Date.now()-me.t<45000&&me.acc<=120){const e=nearestEdge(me.ll,60),road=e?ROADS[e.e.road].properties.name:null;return {st:((me.speed||0)>1.5?'driving':'stopped')+(road?':'+road:''),w:1}}
   if((!shareLoc&&!MS.admin_sees_all)||!Cloud.on||!Cloud.member||!me||sim||calMode)return null;
   if(Date.now()-me.t>45000||me.acc>120)return null;
   if(!inReserve(me.ll))return null;
@@ -3071,7 +3088,7 @@ async function liveTick(){
   try{
     if(want){if(now-LS_.lastSend<8000&&want.st===LS_.status)return;
       LS_.lastSend=now;LS_.status=want.st;LS_.on=true;
-      await api('/rest/v1/live_locs?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:Cloud.sess.uid,name:Cloud.member.name,lat:+me.ll[1].toFixed(6),lng:+me.ll[0].toFixed(6),heading:me.heading==null?null:Math.round(me.heading),speed:+(me.speed||0).toFixed(1),status:want.st,...(shareLoc?{}:{hidden:true})})})}
+      await api('/rest/v1/live_locs?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:Cloud.sess.uid,name:Cloud.member.name,lat:+me.ll[1].toFixed(6),lng:+me.ll[0].toFixed(6),heading:me.heading==null?null:Math.round(me.heading),speed:+(me.speed||0).toFixed(1),status:want.st,...(want.w?{hidden:true,status:want.st+'|w'}:shareLoc?{}:{hidden:true})})})}
     else if(LS_.on){LS_.on=false;LS_.status='';await api('/rest/v1/live_locs?user_id=eq.'+Cloud.sess.uid,{method:'DELETE',headers:{Prefer:'return=minimal'}})}
   }catch(e){if(/404|PGRST20|relation|does not exist|Could not find/.test(String(e.message||e)))LS_.missing=true}}
 async function livePull(){if(!Cloud.on||!Cloud.member||!navigator.onLine||document.hidden||LS_.missing)return;
@@ -3101,9 +3118,9 @@ function showTrail(uid){const T=TRAILS[uid];if(!T||T.pts.length<2)return;trailSe
   const top=nav?$('nav').getBoundingClientRect().bottom+30:140;map.fitBounds(b,{padding:{top,bottom:nav?200:170,left:50,right:70},maxZoom:16,bearing:0,pitch:0,duration:800})}
 const MATEP={};let mateRAF=0;
 var SEEOTH=LS.get('seeOthers',true);
-function renderLive(){if(!mapReady)return;if(!SEEOTH){Object.keys(MATEP).forEach(id=>delete MATEP[id]);try{map.getSource('mates').setData({type:'FeatureCollection',features:[]})}catch(e){}return}const me_=Cloud.sess&&Cloud.sess.uid,now=Date.now(),keep=new Set();
+function renderLive(){if(!mapReady)return;Object.keys(LIVE).forEach(k=>{const r=LIVE[k];if(r&&/\|w$/.test(r.status||'')&&!canSeeWatched())delete LIVE[k]});if(!SEEOTH&&!canSeeWatched()){Object.keys(MATEP).forEach(id=>delete MATEP[id]);try{map.getSource('mates').setData({type:'FeatureCollection',features:[]})}catch(e){}return}const me_=Cloud.sess&&Cloud.sess.uid,now=Date.now(),keep=new Set();
   Object.values(LIVE).forEach(r=>{if(r.user_id!==me_&&now-Date.parse(r.updated_at)<150000)trailAdd(r.user_id,r.name,[r.lng,r.lat],Date.parse(r.updated_at))});drawTrails();
-  Object.values(LIVE).forEach(r=>{if(r.user_id===me_)return;const age=now-Date.parse(r.updated_at);if(age>150000)return;keep.add(r.user_id);
+  Object.values(LIVE).forEach(r=>{if(r.user_id===me_)return;if(!SEEOTH&&!/\|w$/.test(r.status||''))return;const age=now-Date.parse(r.updated_at);if(age>150000)return;keep.add(r.user_id);if(/\|w$/.test(r.status||'')){r={...r,status:r.status.replace(/\|w$/,''),name:(isGuideU(r.user_id)?'🧭 ':'🧳 ')+(r.name||'')}}
     const P=MATEP[r.user_id]||(MATEP[r.user_id]={cur:[r.lng,r.lat]});const to=[r.lng,r.lat];if(!P.to||dist(P.cur,to)>400)P.cur=to.slice();P.from=P.cur.slice();P.to=to;P.t0=performance.now();P.r=r});
   Object.keys(MATEP).forEach(id=>{if(!keep.has(id))delete MATEP[id]});
   if(!mateRAF)mateRAF=requestAnimationFrame(mateFrame)}
@@ -6075,7 +6092,8 @@ let PLACES=LS.get('places',[]),CLOSED=LS.get('closed',{});
 function applyPlaces(){const byBase={};PLACES.forEach(p=>{if(p.base)byBase[p.base]=p});
   const out=[];ORIG_POIS.forEach(f=>{const e=byBase[f.properties.name];if(!e){out.push(f);return}if(e.removed)return;
     out.push({type:'Feature',properties:{...f.properties,name:e.name,kind:e.kind||f.properties.kind,note:e.note||'',pid:e.id,base:e.base},geometry:{type:'Point',coordinates:[e.lng,e.lat]}})});
-  PLACES.filter(p=>!p.base&&!p.removed).forEach(p=>out.push({type:'Feature',properties:{name:p.name,kind:p.kind||'other',note:p.note||'',pid:p.id},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}));
+  try{guidesFromPlaces()}catch(e){}
+  PLACES.filter(p=>!p.base&&!p.removed&&p.id!=='kn-guides').forEach(p=>out.push({type:'Feature',properties:{name:p.name,kind:p.kind||'other',note:p.note||'',pid:p.id},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}));
   DATA.pois.features=out;POIS_BY_NAME={};out.forEach(f=>POIS_BY_NAME[f.properties.name]={note:f.properties.note,pid:f.properties.pid});
   try{if(mapReady&&map.getSource('pois'))map.getSource('pois').setData(DATA.pois)}catch(e){}
   CLOSEDR=new Set();const names=[];Object.entries(CLOSED).forEach(([r,c])=>{if(c.until&&Date.parse(c.until)<Date.now())return;names.push(r);ROADS.forEach((f,i)=>{if(f.properties.name===r)CLOSEDR.add(i)})});
@@ -6270,13 +6288,13 @@ async function loadPeople(){const el=$('gPeople');if(!el)return;let L;await load
 
 /* ============ people: tidy rows, tap for the person's card, actions at the bottom of the card ============ */
 const PEOPLE={};
-const roleTag=x=>x.locked?' <span class="tag t-db">Database</span>':x.role==='admin'?' <span class="tag t-admin">Admin</span>':x.role==='guest'?' <span class="tag t-guest">Guest</span>':'';
+const roleTag=x=>x.role==='owner'&&isGuideU(x.user_id)?' <span class="tag t-guide">Guide</span>':x.locked?' <span class="tag t-db">Database</span>':x.role==='admin'?' <span class="tag t-admin">Admin</span>':x.role==='guest'?' <span class="tag t-guest">Guest</span>':'';
 function oldTag(uid){if(!VERS||(PEOPLE[uid]&&PEOPLE[uid].locked))return '';const v=VERS[uid],need=Math.max(UPD.min||0,APP_BUILD);return !v||!v.v||v.v<need?' <span class="tag t-warn">Update</span>':''}
 function activeTxt(x){if(x.locked)return 'always online';const now=Date.now();if(!x.last_seen)return x.role==='guest'?'':'not active since the update';return now-Date.parse(x.last_seen)<5*6e4?'active now':'active '+ago(Date.parse(x.last_seen))}
 /* everyone in order: Database, admins, owners, then guests (ending soonest first) */
-function peopleSections(L,top){L=Array.isArray(L)?L:[];const D=L.filter(x=>x.locked),A=L.filter(x=>!x.locked&&x.role==='admin'),Ow=L.filter(x=>!x.locked&&x.role==='owner'),G=L.filter(x=>x.role==='guest').sort((a,b)=>Date.parse(a.expires_at)-Date.parse(b.expires_at));
+function peopleSections(L,top){L=Array.isArray(L)?L:[];const D=L.filter(x=>x.locked),A=L.filter(x=>!x.locked&&x.role==='admin'),Gd=L.filter(x=>!x.locked&&x.role==='owner'&&isGuideU(x.user_id)),Ow=L.filter(x=>!x.locked&&x.role==='owner'&&!isGuideU(x.user_id)),G=L.filter(x=>x.role==='guest').sort((a,b)=>Date.parse(a.expires_at)-Date.parse(b.expires_at));
   const sec=(lbl,X,empty,first)=>X.length||empty?`<div class="sub" style="margin-top:${first?top||14:14}px"><b>${lbl}</b> · ${X.length}</div><div class="gw">${X.map(personRow).join('')||`<div class="gg"><small>${empty}</small></div>`}</div>`:'';
-  let first=true;const out=[[T('Database'),D],[T('Admins'),A],[T('Owners'),Ow,T('No owners')],[T('Guests'),G,T('No guests on the map right now. Guests disappear from here when their code ends.')]].map(([l,X,e])=>{const h=sec(l,X,e,first);if(h)first=false;return h}).join('');return out}
+  let first=true;const out=[[T('Database'),D],[T('Admins'),A],[T('Owners'),Ow,T('No owners')],[T('Guides'),Gd],[T('Tourists'),G,T('No tourists on the map right now.')]].map(([l,X,e])=>{const h=sec(l,X,e,first);if(h)first=false;return h}).join('');return out}
 function personRow(x){PEOPLE[x.user_id]=x;const a=activeTxt(x),live=a==='active now'||!!x.locked;
   const sub=x.locked?'Runs the map · always online':x.role==='guest'?'Ends '+fmtExp(Date.parse(x.expires_at))+' · '+left(Date.parse(x.expires_at))+' left'+(x.added_by?' · invited by '+x.added_by:''):(a||'');
   return `<button class="pr2" data-person="${esc(x.user_id)}">${x.avatar&&ALLAV.includes(x.avatar)?avatarHtml(x.avatar,x.name,40):`<span class="gav av-${x.locked?'db':x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span>`}
@@ -6318,11 +6336,13 @@ function personSheet(x,back){const admin=Cloud.member&&Cloud.member.role==='admi
    ${x.locked&&!x.me&&Cloud.member&&Cloud.member.locked?`<div class="msec" style="margin-top:18px">Manage</div><div class="list sgroup"><button class="it lk" id="pDbDel"><span class="lki" style="background:#d93025">${LI('x',19)}</span><div style="flex:1;min-width:0"><b style="color:#d93025">Delete this Database account</b><br><small>For old Database accounts you no longer use</small></div><span class="ar">›</span></button></div>`:''}
    ${can?`<div class="msec" style="margin-top:18px">Manage</div><div class="list sgroup">
      ${LK('pMsg','Send a private message','Only they see it, as a pop-up','','mail','#1a73e8')}${LK('pView','See the map as '+(x.name||'them'),'Your screen shows only what they can see and do','','eye','#5f6368')}
+     ${Cloud.member&&Cloud.member.locked&&x.role==='owner'?(isGuideU(x.user_id)?LK('pGuide','Remove guide','Back to a normal owner','','users','#1f4d36'):LK('pGuide','Make guide','Shown as a Guide, and you always see where they are while their map is open','','binoc','#0b8bb5')):''}
      ${x.role==='owner'?LK('pAdm','Make admin','Can do everything an owner can, plus admin tools','','shield','#b06000'):x.role==='admin'?LK('pOwn','Make owner','Takes away the admin tools','','users','#1f4d36'):''}
      <button class="it lk" id="pBan"><span class="lki" style="background:#7a1a12">${LI('noentry',19)}</span><div style="flex:1;min-width:0"><b style="color:#a8231a">Ban from the map</b><br><small>Removed, and this phone can never join again</small></div><span class="ar">›</span></button>
      <button class="it lk" id="pRm"><span class="lki" style="background:#d93025">${LI('x',19)}</span><div style="flex:1;min-width:0"><b style="color:#d93025">Remove from the map</b><br><small>They are logged out straight away</small></div><span class="ar">›</span></button></div>`:''}
    <button class="btn" id="pBack" style="width:100%;margin-top:14px">Back</button>`,()=>{
     $('pBack').onclick=()=>back?back():guestSheet();
+    if($('pGuide'))$('pGuide').onclick=async()=>{if(await guideSet(x.user_id,!isGuideU(x.user_id)))personSheet(x,back)};
     if($('pAdm'))$('pAdm').onclick=()=>roleConfirm(x.user_id,x.name||'They','admin');
     if($('pOwn'))$('pOwn').onclick=()=>roleConfirm(x.user_id,x.name||'They','owner');
     if($('pRm'))$('pRm').onclick=()=>removeConfirm(x,()=>personSheet(x,back),back);
