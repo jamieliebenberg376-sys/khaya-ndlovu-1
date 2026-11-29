@@ -2449,9 +2449,9 @@ async function wxObs(){if(!WX)return;
 function wxRainingNow(a){if(!a||!a.c)return false;const wet=x=>x!=null&&((x>=51&&x<=67)||(x>=80&&x<=82)||x>=95);
   if(!(wet(a.c.weather_code)||(a.c.precipitation||0)>0.1))return false;if(WX.obs&&Date.now()-WX.obs.t<90*6e4&&WX.obs.rh!=null&&WX.obs.rh<75)return false;return true}
 function wxAgreeAt(a,i){return a.h.agree?a.h.agree[i]:null}
-function wxNear(){if(!WX)return null;const p=me?me.ll:map.getCenter().toArray();return WX.a.reduce((b,a)=>dist(a.ll,p)<dist(b.ll,p)?a:b)}
+function wxNear(){if(!WX||!WX.a||!WX.a.length)return null;const p=me?me.ll:map.getCenter().toArray();return WX.a.reduce((b,a)=>dist(a.ll,p)<dist(b.ll,p)?a:b)}
 function wxStorm(a){if(!a||!a.h)return false;const now=Date.now();return a.h.time.some((t,i)=>{const d=Date.parse(t)-now;return d>-36e5&&d<3*36e5&&a.h.weather_code[i]>=95})}
-function renderWx(){if(!WX)return;const a=wxNear(),btn=$('wxBtn');btn.classList.remove('hide');
+function renderWx(){if(!WX||!WX.a||!WX.a.length)return;const a=wxNear(),btn=$('wxBtn');btn.classList.remove('hide');
   $('wxE').innerHTML=wxIcon(a.c.weather_code,a.c.is_day,26);$('wxT').textContent=Math.round(a.c.temperature_2m)+'°';btn.classList.toggle('storm',WX.a.some(wxStorm));
   if(!mapReady)return;wxMk.forEach(m=>m.remove());wxMk=WX.a.map(x=>{const el=document.createElement('div');el.className='wxm';
     el.innerHTML='<span>'+wxIcon(x.c.weather_code,x.c.is_day,18)+'</span><b>'+Math.round(x.c.temperature_2m)+'°</b><small>'+esc(x.n)+'</small>';
@@ -2680,10 +2680,10 @@ try{if(navigator.getBattery)navigator.getBattery().then(b=>{const chk=()=>{const
    [TOK] / [TNO]    the admin's answer */
 const TQ=/^\[(TQ|TF|TOK|TNO)\]/;
 let TOUR=LS.get('tour',null);
-const isTourist=()=>!!(Cloud.member&&Cloud.member.role==='guest');
+const isTourist=()=>!!(Cloud.member&&Cloud.member.role==='guest'&&!Cloud.member.viewAs);
 /* every guest from before tourists existed is signed out now (they can rejoin as a tourist with a code) */
 const TOUR_START=Date.parse('2026-11-29T12:45:00Z');
-function tourWipeOld(){if(!isTourist()||TOUR||Cloud.resuming||/resume=/.test(location.search))return;if((Cloud.member.t||0)<TOUR_START){try{logOut('removed')}catch(e){}}else tourStart()}
+function tourWipeOld(){if(Cloud.member&&Cloud.member.viewAs)return;if(!isTourist()||TOUR||Cloud.resuming||/resume=/.test(location.search))return;if((Cloud.member.t||0)<TOUR_START){try{logOut('removed')}catch(e){}}else tourStart()}
 setTimeout(tourWipeOld,6000);setTimeout(()=>{try{tourShow()}catch(e){}},1200);
 function tourStart(){TOUR={st:'form',t:Date.now(),admins:[],sent:[]};LS.set('tour',TOUR);tourShow()}
 function tourShow(){TOUR=LS.get('tour',TOUR);if(isTourist()&&TOUR&&TOUR.st==='ok'&&TOUR.f&&TOUR.f.l&&new Date().toISOString().slice(0,10)>TOUR.f.l){TOUR.st='over';LS.set('tour',TOUR)}if(!isTourist()||!TOUR||(TOUR.st==='ok'&&TOUR.setup)){const o=$('tourOv');if(o)o.remove();return}
@@ -2741,8 +2741,9 @@ function tourAskShow(){const q=TOURQ[0];if(!q||nav||$('sheet').classList.contain
 setInterval(()=>{if(TOURQ.length)tourAskShow();if(!$('tourDl')||!$('tourDl').disabled)tourShow()},5000);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;try{if($('tourDone'))tourSetup()}catch(x){}});
 window.addEventListener('appinstalled',()=>{try{if(TOUR){TOUR.addedOk=true;LS.set('tour',TOUR);tourSetup()}}catch(x){}});
+const tourView=()=>!!(Cloud.member&&Cloud.member.role==='guest');
 const TOUR_ROADS=['road-shadow','road-case','road','road-check','road-lbl-1','road-lbl-2','road-lbl-3','road-callout','cur-glow','cur-lbl'];let TOUR_RF=null;
-function tourRoads(){if(!map||!map.getLayer('road'))return;const on=isTourist();if(!TOUR_RF){TOUR_RF={};TOUR_ROADS.forEach(id=>{if(map.getLayer(id))TOUR_RF[id]=map.getFilter(id)||null})}
+function tourRoads(){if(!map||!map.getLayer('road'))return;const on=tourView();if(!TOUR_RF){TOUR_RF={};TOUR_ROADS.forEach(id=>{if(map.getLayer(id))TOUR_RF[id]=map.getFilter(id)||null})}
   TOUR_ROADS.forEach(id=>{if(!map.getLayer(id)||!(id in TOUR_RF))return;const f0=TOUR_RF[id],main=['!=',['get','track'],true];try{map.setFilter(id,on?(f0?['all',f0,main]:main):f0)}catch(e){}})}
 setInterval(()=>{try{tourRoads()}catch(e){}},4000);map.on('style.load',()=>setTimeout(()=>{TOUR_RF=null;tourRoads()},600));
 function tourSetup(){let o=$('tourOv');if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o)}
@@ -3048,7 +3049,7 @@ const isGuide=()=>!!(Cloud.member&&Cloud.sess&&isGuideU(Cloud.sess.uid));
 function guidesFromPlaces(){const p=(PLACES||[]).find(q=>q.id==='kn-guides');GUIDES=new Set(p&&!p.removed&&p.note?p.note.split(',').filter(Boolean):[]);LS.set('guides',[...GUIDES])}
 async function guideSet(u,on){const k=gid(u);if(on)GUIDES.add(k);else GUIDES.delete(k);const note=[...GUIDES].join(',');if(note.length>200){toast(T('Too many guides for now (about 20). Remove one first.'),4000);GUIDES.delete(k);return false}
   const at=(DATA.pois.features.find(f=>f.properties.kind==='lodge')||DATA.pois.features[0]).geometry.coordinates;
-  try{await rpc('save_place',{p_id:'kn-guides',p_base:'',p_kind:'other',p_name:'Guides list',p_note:note,p_lat:at[1],p_lng:at[0]});LS.set('guides',[...GUIDES]);toast(on?T('Marked as a guide'):T('No longer a guide'),3000);return true}
+  try{await rpc('save_place',{p_id:'kn-guides',p_base:'',p_kind:'other',p_name:'Guides list',p_note:note,p_lat:at[1],p_lng:at[0]});LS.set('guides',[...GUIDES]);toast(on?T('Now a guide'):T('Now a house owner'),3000);return true}
   catch(e){toast(errTxt(e),4000);if(on)GUIDES.delete(k);else GUIDES.add(k);return false}}
 const watched=()=>isGuide()||(Cloud.member&&Cloud.member.role==='guest');
 const canSeeWatched=()=>!!(Cloud.member&&(Cloud.member.locked||(Cloud.member.realRole||Cloud.member.role)==='admin'));
@@ -6286,8 +6287,9 @@ async function loadPeople(){const el=$('gPeople');if(!el)return;let L;await load
   const seen=t=>!t?'':now-Date.parse(t)<5*6e4?' · on the map now':' · last active '+ago(Date.parse(t));
   const act=x=>{if(!admin)return esc(seen(x.last_seen));const p=[];if(x.last_login)p.push('Signed in '+esc(fmtDay(Date.parse(x.last_login))));p.push(!x.last_seen?'not active since the update':now-Date.parse(x.last_seen)<5*6e4?'<b style="color:#188038">active now</b>':'active '+esc(ago(Date.parse(x.last_seen))));return '<br>'+LI('clock',12)+' '+p.join(' · ')};
   const row=x=>`<div class="gg" style="align-items:center"><span class="gav av-${x.locked?'owner':x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="flex:1;min-width:0"><b>${NM(esc(x.name||'No name'),x.role,x.locked,x.avatar)}</b>${x.me?' <span class="tag t-you">You</span>':''}${x.role==='admin'&&!x.locked?' <span class="tag t-admin">Admin</span>':''}${verTag(x.user_id)}<small>${x.role==='guest'?'Invited by '+esc(x.added_by||'an owner')+(x.code_label?' · '+esc(x.code_label):'')+'<br>Until '+esc(fmtExp(Date.parse(x.expires_at)))+' · '+esc(left(Date.parse(x.expires_at)))+' left':(x.added_by&&!/code$/.test(x.added_by)?'Invited by '+esc(x.added_by)+' · ':'')+'Joined '+esc(new Date(x.joined_at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}))+' · never expires'}${act(x)}</small></div>${admin&&!x.me&&!x.locked?`<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${x.role==='owner'?`<button class="sm" data-role="admin" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make admin</button>`:x.role==='admin'?`<button class="sm" data-role="owner" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make owner</button>`:''}<button class="sm red" data-rm="${x.user_id}" data-n="${esc(x.name||'')}">Remove</button></div>`:''}</div>`;
-  seenPeople(L);const oc=oldCount(L);el.innerHTML=`${admin?`<button class="it lk" id="pastBtn" style="margin-top:14px;width:100%;border-radius:16px;background:rgba(127,127,127,.08)"><span class="lki" style="background:#5f6368;color:#fff">${LI('clock',18)}</span><div style="flex:1;min-width:0;text-align:left"><b>${T('Past members')}</b><br><small>${T('Removed people, how long they were on, give access back')}</small></div><span class="ar">›</span></button>`:''}${admin&&oc?`<div class="rpw" style="margin-top:16px;align-items:center">${LI('down',18)}<div style="flex:1"><b>${oc} ${oc===1?'person is':'people are'} on an old version</b><small>Send them news asking them to update</small></div><button class="ib2" id="remUpd" style="background:#fff;padding:0 12px">Send</button></div>`:''}${peopleSections(L,18)}`;
+  seenPeople(L);const oc=oldCount(L);el.innerHTML=`${admin?`<button class="it lk" id="pastBtn" style="margin-top:14px;width:100%;border-radius:16px;background:rgba(127,127,127,.08)"><span class="lki" style="background:#5f6368;color:#fff">${LI('clock',18)}</span><div style="flex:1;min-width:0;text-align:left"><b>${T('Past members')}</b><br><small>${T('Removed people, how long they were on, give access back')}</small></div><span class="ar">›</span></button><button class="it lk" id="vaBtn" style="margin-top:8px;width:100%;border-radius:16px;background:rgba(127,127,127,.08)"><span class="lki" style="background:#1a73e8;color:#fff">${LI('eye',18)}</span><div style="flex:1;min-width:0;text-align:left"><b>${T('See the map as...')}</b><br><small>${T('A tourist, guide, house owner or admin')}</small></div><span class="ar">›</span></button>`:''}${admin&&oc?`<div class="rpw" style="margin-top:16px;align-items:center">${LI('down',18)}<div style="flex:1"><b>${oc} ${oc===1?'person is':'people are'} on an old version</b><small>Send them news asking them to update</small></div><button class="ib2" id="remUpd" style="background:#fff;padding:0 12px">Send</button></div>`:''}${peopleSections(L,18)}`;
   if($('pastBtn'))$('pastBtn').onclick=()=>pastSheet(()=>guestSheet());
+  if($('vaBtn'))$('vaBtn').onclick=()=>viewAsPick(()=>guestSheet());
   if($('remUpd'))$('remUpd').onclick=async()=>{$('remUpd').textContent='...';await remindUpdate();$('remUpd').textContent='Sent'};
   bindPeople(el,()=>guestSheet())}
 
@@ -6362,7 +6364,7 @@ function personSheet(x,back){const admin=Cloud.member&&Cloud.member.role==='admi
    ${x.locked&&!x.me&&Cloud.member&&Cloud.member.locked?`<div class="msec" style="margin-top:18px">Manage</div><div class="list sgroup"><button class="it lk" id="pDbDel"><span class="lki" style="background:#d93025">${LI('x',19)}</span><div style="flex:1;min-width:0"><b style="color:#d93025">Delete this Database account</b><br><small>For old Database accounts you no longer use</small></div><span class="ar">›</span></button></div>`:''}
    ${can?`<div class="msec" style="margin-top:18px">Manage</div><div class="list sgroup">
      ${LK('pMsg','Send a private message','Only they see it, as a pop-up','','mail','#1a73e8')}${LK('pView','See the map as '+(x.name||'them'),'Your screen shows only what they can see and do','','eye','#5f6368')}
-     ${Cloud.member&&Cloud.member.locked&&x.role==='owner'?(isGuideU(x.user_id)?LK('pGuide','Remove guide','Back to a normal owner','','users','#1f4d36'):LK('pGuide','Make guide','Shown as a Guide, and you always see where they are while their map is open','','binoc','#0b8bb5')):''}
+     ${Cloud.member&&Cloud.member.locked&&x.role==='owner'?(isGuideU(x.user_id)?LK('pGuide',T('Make house owner'),T('From guide to house owner: sees and marks all sightings, and is no longer always shown on your map'),'','home','#1f4d36'):LK('pGuide',T('Make guide'),T('Shown as a Guide, and you always see where they are while their map is open'),'','binoc','#0b8bb5')):''}
      ${x.role==='owner'?LK('pAdm','Make admin','Can do everything an owner can, plus admin tools','','shield','#b06000'):x.role==='admin'?LK('pOwn','Make owner','Takes away the admin tools','','users','#1f4d36'):''}
      <button class="it lk" id="pBan"><span class="lki" style="background:#7a1a12">${LI('noentry',19)}</span><div style="flex:1;min-width:0"><b style="color:#a8231a">Ban from the map</b><br><small>Removed, and this phone can never join again</small></div><span class="ar">›</span></button>
      <button class="it lk" id="pRm"><span class="lki" style="background:#d93025">${LI('x',19)}</span><div style="flex:1;min-width:0"><b style="color:#d93025">Remove from the map</b><br><small>They are logged out straight away</small></div><span class="ar">›</span></button></div>`:''}
@@ -6409,9 +6411,12 @@ function directSheet(x,back){openSheet(`<h2>Message ${esc(x.name||'them')}</h2><
       try{await rpc('send_direct',{p_user:x.user_id,p_body:t});rtPing();toast('Sent to '+(x.name||'them'));back()}catch(e){toast(errTxt(e),5000);$('dmGo').textContent='Send'}}})}
 // 3. see the map as someone else (only changes what your own screen shows)
 function viewAsStart(x){if(!Cloud.member)return;const real=Cloud.member.realRole||Cloud.member.role;
-  LS.set('viewAs',{name:x.name,role:x.role,real});Cloud.member.realRole=real;Cloud.member.role=x.role;Cloud.member.viewAs=x.name;closeSheet();viewAsPill();refreshOverlays();
+  LS.set('viewAs',{name:x.name,role:x.role,real});Cloud.member.realRole=real;Cloud.member.role=x.role;Cloud.member.viewAs=x.name;closeSheet();viewAsPill();refreshOverlays();try{tourRoads()}catch(e){}
   toast('You now see the map like '+(x.name||'them')+' does',3500)}
-function viewAsStop(){const v=LS.get('viewAs',null);if(Cloud.member&&Cloud.member.realRole){Cloud.member.role=Cloud.member.realRole;delete Cloud.member.realRole;delete Cloud.member.viewAs;saveCloud()}LS.set('viewAs',null);viewAsPill();refreshOverlays();if(v)toast('Back to your own view')}
+function viewAsPick(back){const o=[['guest',T('A tourist'),T('Main roads only, no sightings on the map, feed and photos only'),'binoc'],['guide',T('A guide'),T('Everything a house owner sees'),'binoc'],['owner',T('A house owner'),T('All sightings, all roads'),'home'],['admin',T('An admin'),T('Admin tools too')]];
+  openSheet(`<h2>${T('See the map as...')}</h2><div class="sub">${T('Your screen shows only what they can see and do. Tap Exit on the pill to come back.')}</div><div class="list sgroup" style="margin-top:12px">${o.map(([r,l,d,ic])=>LK('va_'+r,l,d,'',ic||'shield','#1a73e8')).join('')}</div><button class="btn" id="vaBack" style="width:100%;margin-top:12px">${T('Back')}</button>`,()=>{
+    $('vaBack').onclick=()=>back?back():closeSheet();o.forEach(([r,l])=>{const b=$('va_'+r);if(b)b.onclick=()=>viewAsStart({name:l.replace(/^(A|An) /,''),role:r==='guide'?'owner':r})})})}
+function viewAsStop(){const v=LS.get('viewAs',null);if(Cloud.member&&Cloud.member.realRole){Cloud.member.role=Cloud.member.realRole;delete Cloud.member.realRole;delete Cloud.member.viewAs;saveCloud()}LS.set('viewAs',null);viewAsPill();refreshOverlays();try{tourRoads()}catch(e){}if(v)toast('Back to your own view')}
 function viewAsPill(){let b=$('viewPill');const v=Cloud.member&&Cloud.member.viewAs;if(!v){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='viewPill';document.body.appendChild(b)}
   b.innerHTML=`<span>${LI('eye',15)}</span><b>Seeing as ${esc(v)} (${esc(ROLE_NM[Cloud.member.role]||Cloud.member.role)})</b><button id="vpX">Exit</button>`;$('vpX').onclick=viewAsStop}
