@@ -1149,6 +1149,10 @@ html.nospd body.clean #speed,html.nospd body.clean .cbs{display:none!important}
 .tstep.ok>b{background:#3fae5a;color:#fff}.tstep.ok>b{font-size:0}.tstep.ok>b::after{content:'✓';font-size:16px}.tstep h3{margin:2px 0 4px;font-size:17px}.tstep p{margin:0;color:#d6e6da;line-height:1.45;font-size:14.5px}
 .tsh{display:inline-flex;vertical-align:-3px;padding:2px 4px;border-radius:6px;background:rgba(255,255,255,.15)}.tdl{height:8px;border-radius:4px;background:rgba(255,255,255,.15);margin-top:10px;overflow:hidden}.tdl i{display:block;height:100%;width:0;background:#f2c14e}
 #tourOv .btn[disabled]{opacity:.45}
+#locCard,#locCardOut{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 14px);z-index:96;max-width:480px;margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;padding:16px;border-radius:24px;background:rgba(13,31,21,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(242,193,78,.45);box-shadow:0 12px 40px rgba(0,0,0,.45);color:#fff;transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.1)}
+#locCard.on{transform:none}#locCardOut{transform:translateY(140%)!important;pointer-events:none}#locCard .lcic,#locCardOut .lcic{width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#f2c14e,#c9921f);color:#2a1d00}
+#locCard b,#locCardOut b{font-size:18px;display:block}#locCard small,#locCardOut small{display:block;color:#cfe3d4;line-height:1.35;margin-top:3px;font-size:13.5px}#locCard .btn,#locCardOut .btn{grid-column:1/-1;width:100%;min-height:52px;font-size:17px;border:0;background:linear-gradient(160deg,#f6d27a,#d9a02a);color:#2a1d00;font-weight:900}
+#locOff{position:fixed;left:50%;top:calc(var(--safe-t) + 116px);transform:translateX(-50%);z-index:58;display:flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:rgba(197,34,31,.92);color:#fff;font-weight:800;font-size:13.5px;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap}body.locoff #homeNag{display:none!important}
 .tdays{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:46vh;overflow-y:auto;padding:2px}
 .tdays button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:10px 0;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.25);color:#fff;font:inherit}
 .tdays button b{font-size:22px;line-height:1.1}.tdays button small{font-size:11.5px;opacity:.75}.tdays button.on{background:#f2c14e;border-color:#f2c14e;color:#2a1d00}.tdays button.on small{opacity:.9}
@@ -1945,7 +1949,7 @@ function route(from,to){if(!CHECKR.size)ROADS.forEach((f,i)=>{if(f.properties.ch
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
   while(heap.length){const [d,u]=pop();if(done[u])continue;done[u]=1;if(u===T)break;
     const lst=(u<N?adj[u]:[]).concat(ex[u]||[]);
-    for(const {to,w,road} of lst){let wt=TRACKR.has(road)?(Cloud.member&&Cloud.member.role==='guest'?w*trkF()+50000:w*trkF()):w;
+    for(const {to,w,road} of lst){let wt=TRACKR.has(road)?w*trkF():w;
       if(RRHEAD!=null&&u!==T&&to!==T){const pu=pos(u);if(dist(pu,s.q)<40){const pt=pos(to);if(dist(pu,pt)>2&&Math.abs(((bearing(pu,pt)-RRHEAD+540)%360)-180)>100)wt+=(window.__BK||6000)}}const nd=d+((blockedNodes.has(u)||blockedNodes.has(to)||CLOSEDR.has(road)||(AVOIDCHK&&CHECKR.has(road)))?wt+50000:wt)+rpPen(u,to,road,w);if(nd<D[to]){D[to]=nd;P[to]=u;PR[to]=road;push([nd,to])}}}
   if(D[T]===Infinity)return null;
   const pts=[],rds=[];let u=T;while(u!==-1){pts.push(pos(u));rds.push(PR[u]);u=P[u]}
@@ -2324,7 +2328,7 @@ async function joinReserve(name,code,claim,pin){
   sights.filter(s=>!(s.what==='Rhino'&&!shareRhino)&&Date.now()-s.t<SIGHT_TTL).forEach(s=>Cloud.outbox.push({op:'add',t:'sightings',row:sightRow(s)}));
   reports.filter(r=>Date.now()-r.t<REPORT_TTL).forEach(r=>Cloud.outbox.push({op:'add',t:'reports',row:reportRow(r)}));
   tracks.forEach(t=>{if(!t.cid)t.cid=cidNew();Cloud.outbox.push({op:'add',t:'drives',row:driveRow(t)})});LS.set('tracks',tracks);
-  saveCloud();sync();armExpiry();setTimeout(rtConnect,500);setTimeout(armHandover,900);setTimeout(reportBuild,1500);if(Cloud.member.role==='guest')setTimeout(tourStart,300);return true;
+  saveCloud();sync();armExpiry();setTimeout(rtConnect,500);setTimeout(armHandover,900);setTimeout(reportBuild,1500);return true;
 }
 const iso=t=>new Date(t).toISOString();
 const sightRow=s=>({client_id:s.cid,what:s.what,note:s.note||null,lat:s.ll[1],lng:s.ll[0],created_at:iso(s.t),expires_at:iso(s.t+ttlOf(s)),...(s.photo?{photo:true}:{}),...(s.still?{still:true}:{}),...(s.kill?{kill:true}:{}),...(s.video?{video:s.video}:{})});
@@ -2684,92 +2688,12 @@ function batSet(on,auto){BATSAVE=on;BATAUTO=!!auto&&on;if(!auto)LS.set('batSave'
 let BATSAT=false;if(BATSAVE)setTimeout(()=>batSet(true),3000);
 try{if(navigator.getBattery)navigator.getBattery().then(b=>{const chk=()=>{const low=b.level<=.2&&!b.charging;if(low&&!BATSAVE){batSet(true,true);toast(T('Battery saver on: battery under 20%'),3500)}else if(!low&&BATAUTO){batSet(false,true)}};b.addEventListener('levelchange',chk);b.addEventListener('chargingchange',chk);chk()})}catch(e){}
 
-/* ============ tourists: scan a code, fill in a form you can't skip, an admin approves (or X) before the map opens ============
-   No new database: uses the existing private messages. Hidden message types (never shown as normal messages):
-   [TQ]<admin id>   admin's app says hello to a new guest, so the guest knows who to send the form to
-   [TF]<json>       the tourist's form, sent to every admin that said hello
-   [TOK] / [TNO]    the admin's answer */
-const TQ=/^\[(TQ|TF|TOK|TNO)\]/;
-let TOUR=LS.get('tour',null);
-const isTourist=()=>!!(Cloud.member&&Cloud.member.role==='guest'&&!Cloud.member.viewAs);
-/* every guest from before tourists existed is signed out now (they can rejoin as a tourist with a code) */
-const TOUR_START=Date.parse('2026-11-29T12:45:00Z');
-function tourWipeOld(){if(Cloud.member&&Cloud.member.viewAs)return;if(!isTourist()||TOUR||Cloud.resuming||/resume=/.test(location.search))return;if((Cloud.member.t||0)<TOUR_START){try{logOut('removed')}catch(e){}}else tourStart()}
-setTimeout(tourWipeOld,6000);setTimeout(()=>{try{tourShow()}catch(e){}},1200);
-function tourStart(){TOUR={st:'form',t:Date.now(),admins:[],sent:[]};LS.set('tour',TOUR);tourShow()}
-function tourShow(){TOUR=LS.get('tour',TOUR);if(isTourist()&&TOUR&&TOUR.st==='ok'&&TOUR.f&&TOUR.f.l&&new Date().toISOString().slice(0,10)>TOUR.f.l){TOUR.st='over';LS.set('tour',TOUR)}if(!isTourist()||!TOUR||(TOUR.st==='ok'&&TOUR.setup)){const o=$('tourOv');if(o)o.remove();return}
-  if(TOUR.st==='ok'){tourSetup();return}
-  let o=$('tourOv');if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o)}
-  if(TOUR.st==='form'||TOUR.st==='over'){const f=TOUR.f||{},over=TOUR.st==='over';
-    o.innerHTML=`<div class="tourc"><div class="tourh">${LI('cal',30)}</div><h2>${over?T('Your stay has ended'):T('Welcome to Khaya Ndlovu')}</h2><div class="sub">${over?T('Staying a bit longer? Pick your new leaving day and an admin will check it.'):T('When do you leave? An admin checks it, then the map opens for you.')}</div>
-      <label>${T('Leaving day')}</label><input type="hidden" id="tL" value="${over?'':f.l||''}"><div class="tdays">${Array.from({length:28},(_,k)=>{const d=new Date();d.setDate(d.getDate()+k);const v=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');return `<button data-tday="${v}" class="${!over&&f.l===v?'on':''}"><small>${k===0?T('Today'):k===1?T('Tmrw'):d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString([],{month:'short'})}</small></button>`}).join('')}</div>
-      <div class="err hide" id="tErr"></div>
-      <button class="btn pri" id="tGo" style="width:100%;margin-top:14px">${T('Send to the admins')}</button></div>`;
-    document.querySelectorAll('[data-tday]').forEach(b=>b.onclick=()=>{$('tL').value=b.dataset.tday;document.querySelectorAll('[data-tday]').forEach(x=>x.classList.toggle('on',x===b));$('tErr').classList.add('hide')});
-    $('tGo').onclick=()=>{const l=$('tL').value;const n=new Date(),today=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
-      const bad=!l?T('Pick the day you leave'):l<today?T('That day has already passed'):'';
-      if(bad){$('tErr').textContent=bad;$('tErr').classList.remove('hide');return}
-      TOUR.f={n:Cloud.member.name||'',l,a:f.a||today,more:over};TOUR.st='wait';TOUR.sent=[];LS.set('tour',TOUR);tourShow();tourTick()}}
-  else{o.innerHTML=`<div class="tourc" style="text-align:center"><div class="tourh">${LI('hour',30)}</div><h2>${T('Waiting for an admin')}</h2>
-      <div class="sub">${T('Your details have been sent. The map opens as soon as an admin approves you. You can leave this open.')}</div>
-      <div class="tourw">${TOUR.sent.length?T('Sent to')+' '+TOUR.sent.length+' '+(TOUR.sent.length===1?T('admin'):T('admins')):navigator.onLine?T('Finding an admin...'):T('No signal. It sends when you have signal.')}</div>
-      <button class="btn" id="tEdit" style="width:100%;margin-top:14px">${T('Change my details')}</button></div>`;
-    $('tEdit').onclick=()=>{TOUR.st='form';LS.set('tour',TOUR);tourShow()}}}
-async function tourTick(){if(!Cloud.member||!navigator.onLine)return;
-  let L=[];try{L=await rpc('my_direct',{})||[]}catch(e){return}
-  for(const m of L){const b=String(m.body||'');const k=(b.match(TQ)||[])[1];if(!k)continue;
-    if(isTourist()&&TOUR){
-      if(k==='TQ'){const a=b.slice(4).trim();if(a&&!TOUR.admins.includes(a)){TOUR.admins.push(a);LS.set('tour',TOUR)}}
-      if(k==='TOK'){TOUR.st='ok';if(TOUR.f&&TOUR.f.more)TOUR.setup=TOUR.setup||isStandalone();LS.set('tour',TOUR);tourShow();toast(T('You have been approved. Welcome!'),4000)}
-      if(k==='TNO'){LS.set('tour',null);TOUR=null;try{logOut('removed')}catch(e){}}
-      if(k!=='TF')rpc('read_direct',{p_id:m.id}).catch(()=>{})}
-    else if(isAdm()&&k==='TF'){try{tourAsk(JSON.parse(b.slice(4)),m.id)}catch(e){rpc('read_direct',{p_id:m.id}).catch(()=>{})}}
-    else if(k!=='TF')rpc('read_direct',{p_id:m.id}).catch(()=>{})}
-  /* the tourist sends the form to every admin that has said hello */
-  if(isTourist()&&TOUR&&TOUR.st==='wait'&&TOUR.f)for(const a of TOUR.admins){if(TOUR.sent.includes(a))continue;
-    try{await rpc('send_direct',{p_user:a,p_body:'[TF]'+JSON.stringify({...TOUR.f,u:Cloud.sess.uid})});TOUR.sent.push(a);LS.set('tour',TOUR);tourShow()}catch(e){}}
-  /* an admin's app says hello to every new guest, so their form can reach this admin */
-  if(isAdm()){const now=Date.now();if(now-(tourTick.lm||0)<60000)return;tourTick.lm=now;
-    try{const M=await rpc('list_members',{})||[];const hi=new Set(LS.get('tourHi',[]));
-      seenPeople(M);for(const x of M){if(x.role!=='guest'||x.me||x.locked||isKept(x.user_id))continue;const j=x.joined_at?Date.parse(x.joined_at):0;if(j&&j<TOUR_START){try{await rpc('remove_member',{p_user:x.user_id})}catch(e){}hi.add(x.user_id)}}
-      for(const x of M){if(x.role!=='guest'||x.me||hi.has(x.user_id))continue;if(x.joined_at&&now-Date.parse(x.joined_at)>3*864e5)continue;
-        try{await rpc('send_direct',{p_user:x.user_id,p_body:'[TQ]'+Cloud.sess.uid});hi.add(x.user_id)}catch(e){}}
-      LS.set('tourHi',[...hi].slice(-500))}catch(e){}}}
-setInterval(tourTick,15000);setTimeout(tourTick,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(tourTick,1500)});
-/* the admin's approval card */
-let TOURQ=[];
-function tourAsk(f,id){if(TOURQ.some(q=>q.id===id))return;TOURQ.push({f,id});tourAskShow()}
-function tourAskShow(){const q=TOURQ[0];if(!q||nav||$('sheet').classList.contains('open'))return;const f=q.f;
-  const nights=f.l?Math.max(0,Math.round((Date.parse(f.l)-Date.parse(new Date().toISOString().slice(0,10)))/864e5)):null;
-  openSheet(`<div style="text-align:center"><div class="tourh">${LI('binoc',30)}</div><h2 style="margin:6px 0 2px">${f.more?T('Tourist wants to stay longer'):T('Tourist wants to join')}</h2><div class="sub">${T('Approve to open the map for them, or X to remove them.')}</div></div>
-    <div class="list sgroup" style="margin-top:12px">
-     <div class="it"><div style="flex:1"><small>${T('Name')}</small><br><b>${esc(f.n||'')}</b></div></div>
-     <div class="it"><div style="flex:1"><small>${f.more?T('Wants to stay longer, now leaving'):T('Leaving')}</small><br><b>${esc(f.l?new Date(f.l).toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}):'')}${nights!=null?' · '+nights+' '+(nights===1?T('night'):T('nights')):''}</b></div></div></div>
-    <div class="tourab"><button class="btn red" id="taNo">${LI('x',20)} ${T('Remove')}</button><button class="btn pri" id="taOk">${LI('check',20)} ${T('Approve')}</button></div>`,()=>{
-    const done=()=>{rpc('read_direct',{p_id:q.id}).catch(()=>{});TOURQ.shift();closeSheet();setTimeout(tourAskShow,500)};
-    $('taOk').onclick=async()=>{try{await rpc('send_direct',{p_user:f.u,p_body:'[TOK]'});toast(T('Approved')+': '+(f.n||''));done()}catch(e){toast(errTxt(e),4000)}};
-    $('taNo').onclick=async()=>{try{await rpc('send_direct',{p_user:f.u,p_body:'[TNO]'}).catch(()=>{});await rpc('remove_member',{p_user:f.u});toast(T('Removed')+': '+(f.n||''));done()}catch(e){toast(errTxt(e),4000)}}})}
-setInterval(()=>{if(TOURQ.length)tourAskShow();if(!$('tourDl')||!$('tourDl').disabled)tourShow()},5000);
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;try{if($('tourDone'))tourSetup()}catch(x){}});
-window.addEventListener('appinstalled',()=>{try{if(TOUR){TOUR.addedOk=true;LS.set('tour',TOUR);tourSetup()}}catch(x){}});
-const tourView=()=>!!(Cloud.member&&Cloud.member.role==='guest');
-const TOUR_ROADS=['road-shadow','road-case','road','road-check','road-lbl-1','road-lbl-2','road-lbl-3','road-callout','cur-glow','cur-lbl'];let TOUR_RF=null;
-function tourRoads(){if(!map||!map.getLayer('road'))return;const on=tourView();if(!TOUR_RF){TOUR_RF={};TOUR_ROADS.forEach(id=>{if(map.getLayer(id))TOUR_RF[id]=map.getFilter(id)||null})}
-  TOUR_ROADS.forEach(id=>{if(!map.getLayer(id)||!(id in TOUR_RF))return;const f0=TOUR_RF[id],main=['!=',['get','track'],true];try{map.setFilter(id,on?(f0?['all',f0,main]:main):f0)}catch(e){}})}
-setInterval(()=>{try{tourRoads()}catch(e){}},4000);map.on('style.load',()=>setTimeout(()=>{TOUR_RF=null;tourRoads()},600));
-function tourSetup(){let o=$('tourOv');if(!o){o=document.createElement('div');o.id='tourOv';document.body.appendChild(o)}
-  const phone=/iPhone|iPad|Android/.test(navigator.userAgent),ios=/iPhone|iPad/.test(navigator.userAgent),home=!phone||isStandalone()||(!ios&&TOUR.addedOk),off=LS.get('offline',null),got=!!(off&&off.v>=2);
-  o.innerHTML=`<div class="tourc"><div class="tourh">${LI('check',30)}</div><h2>${T('You are approved')}</h2><div class="sub">${T('Two quick steps so the map works anywhere on the reserve, even with no signal at all. You need signal for these steps.')}</div>
-    <div class="tstep${home?' ok':''}"><b>1</b><div><h3>${T('Add the map to your Home Screen')}</h3>${home?`<p>${T('Done. You are using the Home Screen app.')}</p>`:ios?`<p>${T('In Safari: tap the Share button')} <span class="tsh">${LI('share',15)}</span> ${T('at the bottom, scroll down, tap')} <b>${T('Add to Home Screen')}</b>, ${T('then Add. Then open Khaya Ndlovu from your Home Screen and finish here.')}</p>`:`${window.__bip?`<button class="btn pri" id="tInst" style="width:100%;margin:8px 0">${T('Install the map app')}</button>`:''}<p>${T('Or tap the browser menu')} <b>⋮</b> ${T('(top right in Chrome, bottom in Samsung Internet), then')} <b>${T('Install app')}</b> ${T('or')} <b>${T('Add to Home screen')}</b>.</p><button class="btn" id="tAdded" style="width:100%;margin-top:8px">${T('Done, I added it')}</button>`}</div></div>
-    <div class="tstep${got?' ok':''}"><b>2</b><div><h3>${T('Download the map for no signal')}</h3>${got?`<p>${T('Done. The map is saved on your phone.')}</p>`:`<p>${T('About 25 MB. Best on Wi-Fi.')}</p><button class="btn pri" id="tourDl" style="width:100%;margin-top:8px"${home?'':' disabled'}>${home?T('Download the map'):T('Do step 1 first')}</button><div class="tdl hide" id="tourBar"><i id="tourFill"></i></div><small id="tourTxt"></small>`}</div></div>
-    <div class="tourw">${T('Once both are done, the map, your GPS and navigation work offline no matter what.')}</div>
-    <button class="btn pri" id="tourDone" style="width:100%;margin-top:14px"${home&&got?'':' disabled'}>${home&&got?T('Open the map'):T('Finish both steps to continue')}</button></div>`;
-  if($('tInst'))$('tInst').onclick=async()=>{try{const e=window.__bip;window.__bip=null;e.prompt();const r=await e.userChoice;if(r&&r.outcome==='accepted'){TOUR.addedOk=true;LS.set('tour',TOUR)}}catch(x){}tourSetup()};
-  if($('tAdded'))$('tAdded').onclick=()=>{TOUR.addedOk=true;LS.set('tour',TOUR);tourSetup()};
-  if($('tourDl'))$('tourDl').onclick=async()=>{if(!navigator.onLine){toast(T('No signal right now. Try with Wi-Fi or signal.'));return}const b=$('tourDl');b.disabled=true;b.textContent=T('Downloading...');$('tourBar').classList.remove('hide');
-    const r=await downloadOffline((d,n,by)=>{const f=$('tourFill');if(f)f.style.width=Math.round(d/n*100)+'%';const t=$('tourTxt');if(t)t.textContent=Math.round(d/n*100)+'% · '+(by/1048576).toFixed(1)+' MB'});
-    if(!(r.n>r.total*.95)){b.disabled=false;b.textContent=T('Try again');const t=$('tourTxt');if(t)t.textContent=T('The signal dropped. Tap Try again.')}tourSetup()};
-  $('tourDone').onclick=()=>{if($('tourDone').disabled)return;TOUR.setup=true;LS.set('tour',TOUR);LS.set('onboarded',true);tourShow();toast(T('All set. The map works offline now.'),4000)}}
+/* tourists, the leaving-day form and the admin approval were removed in 2.43: guests are plain guests again */
+const isTourist=()=>false,tourView=()=>false;function tourRoads(){}
+try{LS.set('tour',null);const o=document.getElementById('tourOv');if(o)o.remove()}catch(e){}
+/* old hidden tourist messages are marked read so they never show */
+async function tourClean(){if(!Cloud.member||!navigator.onLine)return;try{const L=await rpc('my_direct',{})||[];for(const m of L){if(/^\[(TQ|TF|TOK|TNO)\]/.test(String(m.body||'')))rpc('read_direct',{p_id:m.id}).catch(()=>{})}}catch(e){}}
+setTimeout(tourClean,8000);
 
 /* ============ rain on the map, like Snapchat: drops fall over the map while it's raining where you are ============ */
 let RAINFX=LS.get('rainFx',true),RAIN={on:false,cv:null,drops:[],raf:0,last:0,kind:null,flash:0,preview:0};
@@ -3053,16 +2977,16 @@ function feedSheet(prefix){const t0=new Date();t0.setHours(0,0,0,0);const raw=ra
 /* ============ guides (no SQL): owners the Database account marks as Guides. The list lives in one hidden admin-only place
    record ('kn-guides'), short ids joined by commas. Guides and tourists always share their location while the map is open;
    only Database and admin accounts see them. ============ */
-let GUIDES=new Set(LS.get('guides',[]));
+let GUIDES=new Set();
 const gid=u=>String(u||'').slice(0,8);
 const isGuideU=u=>GUIDES.has(gid(u));
 const isGuide=()=>!!(Cloud.member&&Cloud.sess&&isGuideU(Cloud.sess.uid));
-function guidesFromPlaces(){const p=(PLACES||[]).find(q=>q.id==='kn-guides');GUIDES=new Set(p&&!p.removed&&p.note?p.note.split(',').filter(Boolean):[]);LS.set('guides',[...GUIDES])}
+function guidesFromPlaces(){GUIDES=new Set();LS.set('guides',[])}
 async function guideSet(u,on){const k=gid(u);if(on)GUIDES.add(k);else GUIDES.delete(k);const note=[...GUIDES].join(',');if(note.length>200){toast(T('Too many guides for now (about 20). Remove one first.'),4000);GUIDES.delete(k);return false}
   const at=(DATA.pois.features.find(f=>f.properties.kind==='lodge')||DATA.pois.features[0]).geometry.coordinates;
   try{await rpc('save_place',{p_id:'kn-guides',p_base:'',p_kind:'other',p_name:'Guides list',p_note:note,p_lat:at[1],p_lng:at[0]});LS.set('guides',[...GUIDES]);toast(on?T('Now a guide'):T('Now a house owner'),3000);return true}
   catch(e){toast(errTxt(e),4000);if(on)GUIDES.delete(k);else GUIDES.add(k);return false}}
-const watched=()=>isGuide()||(Cloud.member&&Cloud.member.role==='guest');
+const watched=()=>false;
 const canSeeWatched=()=>!!(Cloud.member&&(Cloud.member.locked||(Cloud.member.realRole||Cloud.member.role)==='admin'));
 
 let shareLoc=LS.get('shareLoc',true),LIVE={},liveMk={},LS_={on:false,lastSend:0,anchor:null,stillT:0,status:'',missing:false};
@@ -3211,7 +3135,6 @@ function rawSights(){
   const out=sights.filter(s=>now-s.t<ttlOf(s)).map(s=>({...s,mine:true,by:'You'}));
   (Cloud.remote.sightings||[]).forEach(x=>{if(mine.has(x.client_id))return;const t=Date.parse(x.created_at);if(now-t>=(x.kill?KILL_TTL:SIGHT_TTL))return;out.push({cid:x.client_id,what:x.what,note:x.note,ll:[x.lng,x.lat],t,by:x.name||'Owner',mine:Cloud.sess&&x.user_id===Cloud.sess.uid,photo:!!x.photo,still:!!x.still,kill:!!x.kill,video:x.video||null})});
   if(DM.on)DM.sights.forEach(x=>{if(now-x.t<ttlOf(x))out.push(x)});
-  if(Cloud.member&&Cloud.member.role==='guest')return out.filter(x=>x.mine).sort((a,b)=>a.t-b.t);
   return out.sort((a,b)=>a.t-b.t);
 }
 /* animals move: a newer sighting of the same animal replaces the older one and we draw the path (as the crow flies) */
@@ -3554,14 +3477,14 @@ function circlePoly(c,r){const pts=[];for(let i=0;i<=40;i++){const a=i/40*2*Math
 let gotFirst=false, watchId=null, gpsErr=null;
 function startGPS(){
   if(!('geolocation' in navigator)){gpsErr='This phone has no GPS access in the browser';return}
-  watchId=navigator.geolocation.watchPosition(onPos,e=>{gpsErr=e.code===1?'Location permission denied':'Waiting for GPS signal...';if(e.code===1)toast('Location is off. Allow location for this site in Settings to see yourself on the map.',5000)},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+  watchId=navigator.geolocation.watchPosition(onPos,e=>{gpsErr=e.code===1?'Location permission denied':'Waiting for GPS signal...';if(e.code===1)try{locBar()}catch(x){}},{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
 }
 let gpsKick=0;
 function restartGPS(){if(!('geolocation' in navigator)||Date.now()-gpsKick<8000)return;gpsKick=Date.now();try{if(watchId!=null)navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null;startGPS();
   try{navigator.geolocation.getCurrentPosition(onPos,()=>{},{enableHighAccuracy:true,maximumAge:0,timeout:15000})}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gotFirst)restartGPS()});
 setInterval(()=>{if(!document.hidden&&gotFirst&&me&&Date.now()-me.t>9000)restartGPS()},3000);
-function onPos(p){if(BATSAVE&&me&&(me.speed||0)<1.5&&p&&p.timestamp&&me.t&&p.timestamp-me.t<2000)return;return onPos0(p)}
+function onPos(p){if(gpsErr==='Location permission denied'){gpsErr=null;try{locBar()}catch(e){}}if(!LS.get('locOk',false))LS.set('locOk',true);if(BATSAVE&&me&&(me.speed||0)<1.5&&p&&p.timestamp&&me.t&&p.timestamp-me.t<2000)return;return onPos0(p)}
 function onPos0(p){
   if(sim)return;
   const c=p.coords;handlePos([c.longitude,c.latitude],c.accuracy,c.heading,c.speed,p.timestamp);
@@ -4222,7 +4145,7 @@ const ICON_DOT={other:['#6d5a45','•'],road:['#6d5a45','≡'],home:['#d93025','
 function searchItems(){
   const items=home?[{kind:'home',name:'Home',sub:'Your home point',ll:home.ll}]:[];
   const farmOf=n=>{const f=ROADS.find(r=>r.properties.name===n);return f&&f.properties.farm==='BB'?'Bloubank':'Khaya Ndlovu'};
-  roadNames.forEach(n=>{if(Cloud.member&&Cloud.member.role==='guest'&&TRACKN.has(n))return;items.push({kind:'road',name:n,sub:farmOf(n)+' road · '+fmtD(roadLen(n))+' long',road:n})});
+  roadNames.forEach(n=>{items.push({kind:'road',name:n,sub:farmOf(n)+' road · '+fmtD(roadLen(n))+' long',road:n})});
   DATA.pois.features.forEach(f=>items.push({kind:f.properties.kind,name:f.properties.name,sub:(PKIND[f.properties.kind]||'')+(f.properties.note?' · '+f.properties.note:''),ll:f.geometry.coordinates}));
   allSights().forEach(s=>items.push(sightPlace(s)));
   allReports().forEach(r=>items.push({kind:'report',name:r.kind,sub:'Road report · '+ago(r.t)+' · '+r.by+(r.road?' · '+r.road:'')+confTxt(r),ll:r.ll,cid:r.cid,mine:r.mine}));
@@ -4364,7 +4287,7 @@ const pendPosts=()=>FPQ.map(o=>({kind:'p',c:o.id,w:o.what,by:myName(),t:new Date
 /* ---- one post ---- */
 function mediaHtml(p){const M=p.media||[];if(!M.length)return '';const n=M.length;
   return `<div class="pmg n${Math.min(n,4)}">${M.slice(0,4).map((m,k)=>`<div class="pmi${m.k==='vid'?' vid':''}" data-fm="${esc(p.c)}" data-k="${k}"${n===1&&m.w&&m.h?` style="aspect-ratio:${Math.max(.6,Math.min(1.9,m.w/m.h)).toFixed(3)}"`:''}>${m.k==='vid'?(m.sv?`<img alt="" data-svp="${esc(p.c)}">`:m.p?`<img alt="" data-fsrc="${esc(m.p)}">`:'')+`<span class="pplay">${LI('play',26)}</span>${m.d?`<span class="pdur">${fmtSec(m.d)}</span>`:''}`:`<img alt="" data-fsrc="${esc(m.f)}">`}${k===3&&n>4?`<span class="pmore">+${n-4}</span>`:''}</div>`).join('')}</div>`}
-function postCard(p){if(Cloud.member&&Cloud.member.role==='guest'&&!p.mine)p={...p,lat:null,lng:null};const t=Date.parse(p.t),isP=p.kind==='p',place=p.lat!=null&&p.lng!=null?postPlace(p):'',likes=+p.likes||0,cm=+p.cm||0,long=p.s&&p.s.length>320;
+function postCard(p){const t=Date.parse(p.t),isP=p.kind==='p',place=p.lat!=null&&p.lng!=null?postPlace(p):'',likes=+p.likes||0,cm=+p.cm||0,long=p.s&&p.s.length>320;
   return `<div class="post${p.wait?' wait':''}" data-post="${esc(p.c)}"><div class="poh"><span data-prof="${esc(p.u||'')}" data-pn="${esc(p.by||'')}" style="display:flex;cursor:pointer">${avatarHtml(p.mine?(p.av||MYAV):p.av,p.by,36,p.u)}</span><div class="pom"><b data-prof="${esc(p.u||'')}" data-pn="${esc(p.by||'')}" style="cursor:pointer">${NM(esc(p.mine?T('You'):p.by||'Someone'),p.rl,0,p.mine?(p.av||MYAV):p.av)}${badgeFor(p.rl)}</b><small>${esc(ago(t))}${place?` · <span class="poplace" data-pmap="${esc(p.c)}">${esc(place)}</span>`:''}${p.wait?' · '+T('Waiting to post'):''}</small></div>${p.w?`<span class="pow">${AN(p.w,26)}<span>${esc(p.w)}</span></span>`:''}${(p.can||p.mine)&&!p.wait&&!p.local?`<button class="podots" data-pdel="${esc(p.c)}" aria-label="More">${LI('more',18)}</button>`:''}</div>
    ${p.k?'<span class="tag t-kill" style="margin:8px 0 0">On a kill</span>':''}
    ${p.s?`<div class="pos${long?' clip':''}">${esc(p.s)}</div>${long?`<button class="poseem" data-seem>${T('See more')}</button>`:''}`:!isP&&p.mine&&!p.ph?`<button class="poadd" data-addph="${esc(p.c)}">${LI('cam',15)} ${T('Add a photo')}</button>`:''}
@@ -4545,7 +4468,7 @@ function storyAsk(){const now=Date.now();if(storyShown||now-STORY_T0>3*6e4)retur
 function homeNag(){const want=!!(Cloud.member&&!home&&LS.get('custDone',false)&&!nav&&!setupOn()&&$('gate').classList.contains('hide'));let el=$('homeNag');
   if(want&&!el){el=document.createElement('button');el.id='homeNag';el.innerHTML=`${LI('home',17)} <b>${T('Set your home point')}</b><span>›</span>`;el.onclick=()=>homeSheet();document.body.appendChild(el)}
   if(el)el.classList.toggle('on',want);
-  if(want&&!homeNag.asked&&!NTW&&Date.now()-STORY_T0>7000&&!$('sheet').classList.contains('open')&&!(speedS>2)){homeNag.asked=true;let q=$('storyQ');if(!q){q=document.createElement('div');q.id='storyQ';document.body.appendChild(q)}
+  if(want&&!homeNag.asked&&!NTW&&!$('locCard')&&Cloud.member.role!=='guest'&&Date.now()-STORY_T0>7000&&!$('sheet').classList.contains('open')&&!(speedS>2)){homeNag.asked=true;let q=$('storyQ');if(!q){q=document.createElement('div');q.id='storyQ';document.body.appendChild(q)}
     q.innerHTML=`<div class="sqi" style="width:40px;height:40px;border-radius:12px;background:linear-gradient(150deg,#ffe29a,#e9a72a);color:#1d1406;align-items:center;justify-content:center">${LI('home',22)}</div><div class="sqt"><b>${T('Set your home point')}</b><small>${T('So Home takes you back, and your car stays hidden near your house.')}</small></div><button class="sqn" id="hqNo">${T('Later')}</button><button class="sqy" id="hqYes">${T('Set it')}</button>`;
     q.classList.add('on');const done=()=>q.classList.remove('on');setTimeout(done,15000);$('hqNo').onclick=done;$('hqYes').onclick=()=>{done();homeSheet()}}}
 setInterval(homeNag,4000);
@@ -4811,7 +4734,7 @@ function onOrient(e){let h=e.webkitCompassHeading;if(e.webkitCompassAccuracy!=nu
 /* the compass: Android allows it straight away, iPhone asks once on the first tap */
 setTimeout(()=>{if(!(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'))askCompass()},1500);
 ['touchend','click'].forEach(ev=>document.addEventListener(ev,function f(){if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')askCompass();document.removeEventListener(ev,f,true)},true));
-async function askCompass(){if(compassAsked)return;compassAsked=true;try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')return}window.addEventListener('deviceorientationabsolute',onOrient);window.addEventListener('deviceorientation',onOrient)}catch(e){}}
+async function askCompass(){if(compassAsked)return;compassAsked=true;try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){compassAsked=false;return}LS.set('motionOk',true)}window.addEventListener('deviceorientationabsolute',onOrient);window.addEventListener('deviceorientation',onOrient)}catch(e){}}
 /* road pill shown at the bottom in driving view */
 let calloutState='';
 const GENERIC_RD=new Set(['Freeway','Main road','Road','Street','Service road','Track','Lane','Path']);
@@ -5662,26 +5585,29 @@ function applyColours(){if(!mapReady)return;const sh=(h,f)=>{const n=parseInt(h.
 applyMe();
 /* the welcome steps (new people) and the "make it yours" screens (everyone, once) */
 function obStep(n,of,title,body,btns,after,icon){openSheet(`<div class="obtop"><div class="obdots">${Array.from({length:of},(_,i)=>`<i class="${i<n?'on':''}${i===n-1?' now':''}"></i>`).join('')}</div><div class="obstep">${T('Step')} ${n} ${T('of')} ${of}</div></div>${icon?`<div class="obhero">${LI(icon,38)}</div>`:''}<h2 class="obh">${title}</h2>${body}<div class="row obbtns" style="margin-top:18px">${btns}</div>`,()=>{$('sheet').classList.add('full','obx');after&&after()})}
-function welcomeFlow(){if(!Cloud.member)return;const inst=!isStandalone(),ios=/iPhone|iPad/.test(navigator.userAgent);
-  if(!LS.get('obIntro',false)&&!LS.get('custDone',false)){const m=Cloud.member,r=m.locked?'Database':m.role==='admin'?'admin':m.role==='guest'?'guest':'owner';
-    openSheet(`<div class="obwel"><div class="obglow"><i></i><i></i><i></i><div class="glogo">${(document.querySelector('#gate .glogo')||{}).innerHTML||''}</div></div><h2 class="obh">${T('Welcome')}, ${NM(esc((m.name||'').split(' ')[0]),m.role,m.locked,MYAV)}</h2>
-      <div class="sub">${T('You\'re on the Khaya Ndlovu map as')} ${r==='admin'||r==='owner'?T('an'):T('a')} <b>${T(r)}</b>. ${T('Let\'s get you set up. It takes about a minute.')}</div>
-      <div class="prof perm" style="margin-top:14px;text-align:left">${[['1',T('Put the map on your Home Screen'),T('So it opens like an app')],['2',T('Download the map'),T('So it works with no signal')],['3',T('Make it yours'),T('Your picture, car and colours')]].map(([a,b,c])=>`<div class="pr"><span class="stn">${a}</span><div>${b}<small>${c}</small></div></div>`).join('')}</div>
-      <div class="sub" style="margin-top:10px;font-size:12.5px">${T('You can change everything later in Settings.')}</div>
-      <button class="btn pri obgo" id="obGo" style="width:100%;margin-top:16px">${T('Let\'s go')}</button></div>`,()=>{$('sheet').classList.add('full','obx');$('obGo').onclick=()=>{LS.set('obIntro',true);welcomeFlow()}});return}
-  // 1. Home Screen (skipped if it's already the Home Screen app)
-  if(inst&&!LS.get('obHome',false)){obStep(1,3,T('Add the map to your Home Screen'),`<div class="sub" style="margin-top:6px">${T('It opens like a normal app and works with no signal.')}</div><div class="prof perm" style="margin-top:12px">${(ios?[['1',T('Tap the Share button'),T('The square with the arrow, at the bottom of Safari')],['2',T('Tap Add to Home Screen'),T('Scroll down a little if you don\'t see it')],['3',T('Tap Add, then open the map from the new icon'),T('You stay signed in')]]:[['1',T('Tap the ⋮ menu'),T('Top right of Chrome')],['2',T('Tap Install app or Add to Home screen'),''],['3',T('Open the map from the new icon'),T('You stay signed in')]]).map(([a,b,c])=>`<div class="pr"><span class="stn">${a}</span><div>${b}<small>${c}</small></div></div>`).join('')}</div>`,
-    `<button class="btn" id="obSkip">${T('Later')}</button><button class="btn pri" id="obDone">${T("I've done it")}</button>`,()=>{$('obSkip').onclick=()=>{LS.set('obHome',true);welcomeFlow()};$('obDone').onclick=()=>{LS.set('obHome',true);if(ios){toast(T('Now open the map from the new icon'),4000);closeSheet()}else welcomeFlow()}},'share');return}
-  // 2. download the map
-  if(!LS.get('offline',null)&&!LS.get('obDlSkip',false)){obStep(2,3,T('Download the map'),`<div class="sub" style="margin-top:6px">${T('The satellite photos, terrain and the app for the whole reserve, about 30 to 60 MB. Use Wi-Fi if you can.')}</div><div class="dlring" id="dlBar"><svg viewBox="0 0 120 120"><defs><linearGradient id="dlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset="1" stop-color="#d9900f"/></linearGradient></defs><circle cx="60" cy="60" r="52" class="dlt"/><circle cx="60" cy="60" r="52" class="dlf" id="dlFill"/><path class="dlok" d="M40 61l14 14 27-29"/></svg><div class="dlpc"><b id="dlPc">0%</b><small id="dlMb">${T('Ready')}</small></div></div><div class="sub" id="dlTxt" style="margin-top:8px;text-align:center"></div>`,
-    `<button class="btn" id="obSkip">${T('Later')}</button><button class="btn pri" id="obDl">${T('Download map')}</button>`,()=>{$('obSkip').onclick=()=>{LS.set('obDlSkip',true);welcomeFlow()};
-      $('obDl').onclick=async()=>{if(!navigator.onLine){toast(T('No signal right now. Try again with Wi-Fi or signal.'));return}const b=$('obDl');b.disabled=true;b.textContent=T('Downloading...');$('dlBar').classList.add('go');
-        const r=await downloadOffline((d,n,by)=>{const pc=Math.round(d/n*100),f=$('dlFill');if(f)f.style.strokeDashoffset=String(327*(1-d/n));if($('dlPc'))$('dlPc').textContent=pc+'%';if($('dlMb'))$('dlMb').textContent=(by/1048576).toFixed(1)+' MB'});
-        if(r.n>r.total*.95){LS.set('onboarded',true);const f=$('dlFill');if(f)f.style.strokeDashoffset='0';if($('dlBar'))$('dlBar').classList.add('done');if($('dlPc'))$('dlPc').textContent='';if($('dlMb'))$('dlMb').textContent='';const x=$('dlTxt');if(x)x.textContent=T('Map downloaded. It works with no signal now.');b.textContent=T('Next');b.disabled=false;b.onclick=()=>welcomeFlow();setTimeout(()=>{if($('dlBar')&&$('dlBar').classList.contains('done'))welcomeFlow()},1800)}
-        else{b.disabled=false;b.textContent=T('Try again');const x=$('dlTxt');if(x)x.textContent=T('Some of it didn\'t download. The signal may have dropped, tap Try again.')}}},'down');return}
-  LS.set('onboarded',true);
-  // 3. make it yours, with the big "time to customise" moment first
-  if(!LS.get('custDone',false)){if(!LS.get('obIL',false)){LS.set('obIL',true);obInterlude(()=>custFlow(0))}else custFlow(0)}}
+function welcomeFlow(){if(!Cloud.member)return;LS.set('obIntro',true);LS.set('onboarded',true);
+  if(!LS.get('custDone',false)){picFirst();return}locCard()}
+/* first open: only an optional profile picture, then straight to the map */
+function picFirst(){const nm=Cloud.member&&Cloud.member.name||'';
+  openSheet(`<div class="obwel"><div class="obhero big avh" id="pfHero">${avatarHtml(MYAV,nm,84)}</div><h2 class="obh">${T('Welcome')}, ${esc(nm.split(' ')[0])}</h2><div class="sub">${T('Pick a profile picture if you like. It shows next to your name.')}</div>${avPickHtml()}
+    <div class="row obbtns" style="margin-top:16px"><button class="btn" id="pfSkip">${T('Skip')}</button><button class="btn pri" id="pfGo">${T('Open the map')}</button></div></div>`,()=>{$('sheet').classList.add('full','obx');
+    document.querySelectorAll('[data-ch]').forEach(b=>{if(typeof avAllowed==='function'&&!avAllowed(b.dataset.v))b.remove()});document.querySelectorAll('#sheet .qsg').forEach(g=>{if(!g.children.length){const l=g.previousElementSibling;if(l&&l.classList.contains('avsec'))l.remove();g.remove()}});
+    document.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-ch]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');MYAV=b.dataset.v;LS.set('avatar',MYAV);try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}const h=$('pfHero');if(h){h.innerHTML=avatarHtml(MYAV,nm,84);h.classList.remove('obpop');void h.offsetWidth;h.classList.add('obpop')}});
+    const fin=()=>{LS.set('custDone',true);if(Cloud.member)LS.set('roleSeen',Cloud.member.role||'owner');closeSheet();setTimeout(locCard,450);setTimeout(autoTopUp,2500)};
+    $('pfSkip').onclick=fin;$('pfGo').onclick=()=>{if(MYAV)saveAvatar();fin()}})}
+/* ============ keep location on: one tap turns on GPS and the compass together (iPhones only allow the compass after a tap) ============ */
+const LOCDENY='Location permission denied',iosMotion=()=>!!(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function');
+function locCard(){if(!Cloud.member||!$('gate').classList.contains('hide')||$('sheet').classList.contains('open')||$('locCard'))return;if(LS.get('locOk',false)&&gpsErr!==LOCDENY&&(!iosMotion()||LS.get('motionAsked',false))){locBar();return}
+  const el=document.createElement('div');el.id='locCard';el.innerHTML=`<div class="lcic">${LI('pin',28)}</div><div class="lct"><b>${T('Keep location on')}</b><small>${T('So you see yourself on the map, it turns the way you face and directions work. Only while the map is open.')}</small></div><button class="btn gold" id="lcGo">${T('Keep location on')}</button>`;
+  {const ob=$('locOff');if(ob)ob.remove();document.body.classList.remove('locoff')}document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));$('lcGo').onclick=()=>locTurnOn()}
+function locTurnOn(){compassAsked=false;askCompass();LS.set('motionAsked',true);gpsKick=0;locDone();if(!('geolocation' in navigator))return;
+  try{navigator.geolocation.getCurrentPosition(p=>{LS.set('locOk',true);gpsErr=null;try{onPos(p)}catch(e){}restartGPS();locDone()},e=>{if(e.code===1){gpsErr=LOCDENY;locDone();locFix()}else{LS.set('locOk',true);restartGPS();locDone()}},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}catch(e){locDone()}}
+function locDone(){const c=$('locCard');if(c){c.id='locCardOut';c.classList.remove('on');setTimeout(()=>c.remove(),350)}locBar()}
+function locBar(){let b=$('locOff');const off=gpsErr===LOCDENY&&!$('locCard');document.body.classList.toggle('locoff',off);if(!off){if(b)b.remove();return}if(!b){b=document.createElement('button');b.id='locOff';document.body.appendChild(b);b.onclick=()=>locFix()}b.innerHTML=`${LI('pin',15)}<span>${T('Location is off · tap to turn on')}</span>`}
+function locFix(){const ios=/iPhone|iPad/.test(navigator.userAgent);
+  openSheet(`<h2>${T('Turn location on')}</h2><div class="sub">${T('The phone is blocking location for the map. Turn it on once and it stays on.')}</div><div class="prof perm" style="margin-top:12px">${(ios?[['1',T('Open the Settings app'),''],['2',T('Privacy & Security › Location Services'),T('Make sure Location Services is on')],['3',T('Scroll down to Safari Websites'),T('Pick While Using the App, and turn on Precise Location')],['4',T('Come back here and tap Try again'),'']]:[['1',T('Tap the lock or ⋮ next to the web address'),T('In the Home Screen app: hold the icon › App info')],['2',T('Permissions › Location'),T('Pick Allow')],['3',T('Come back here and tap Try again'),'']]).map(([a,b,c])=>`<div class="pr"><span class="stn">${a}</span><div>${b}${c?`<small>${c}</small>`:''}</div></div>`).join('')}</div>
+   <button class="btn pri" id="lhTry" style="width:100%;margin-top:14px">${T('Try again')}</button>`,()=>{$('lhTry').onclick=()=>{closeSheet();locTurnOn()}})}
+try{navigator.permissions&&navigator.permissions.query({name:'geolocation'}).then(s=>{const f=()=>{if(s.state==='denied'){gpsErr=LOCDENY;locBar()}else if(s.state==='granted'){LS.set('locOk',true);if(gpsErr===LOCDENY){gpsErr=null;gpsKick=0;restartGPS()}locBar()}};f();s.onchange=f}).catch(()=>{})}catch(e){}
 /* the "time to customise your experience" moment: gold rings, sparks and the words coming in one by one */
 function obInterlude(next){closeSheet();const el=document.createElement('div');el.id='obIL';const words=T('Time to customise your experience').split(' ');
   el.innerHTML=`<canvas id="obILc"></canvas><div class="ilr"><i></i><i></i><i></i></div><div class="ilm"><div class="ilic">${LI('star',44)}</div><h1>${words.map((w,i)=>`<span style="animation-delay:${.55+i*.13}s">${esc(w)}</span>`).join(' ')}</h1><p>${T('Your picture, your car, your colours')}</p><button class="ilgo">${T('Tap to start')}</button></div>`;
@@ -5739,7 +5665,7 @@ setTimeout(syncProfile,5000);setInterval(syncProfile,10*6e4);
 /* people who were already using the map before the setup screens existed never get the setup again (it looked like being signed out) */
 (function(){try{if(LS.get('obMig',false))return;LS.set('obMig',true);if(Cloud.member&&LS.get('onboarded',false)&&!LS.get('custDone',false)){LS.set('custDone',true);LS.set('obIntro',true);LS.set('pinAsked',true)}}catch(e){}})();
 function custPop(){if(!Cloud.member||!$('gate').classList.contains('hide')||$('sheet').classList.contains('open'))return;if(!LS.get('custDone',false)||!LS.get('onboarded',false)){welcomeFlow();return}
-  if(Cloud.member.role!=='guest'&&LS.get('hasPin',null)===false&&!LS.get('pinAsked',false)&&navigator.onLine){LS.set('pinAsked',true);acctPinSheet(true)}}
+  locCard()}
 /* ============ account PIN (owners and admins): asked when your account is brought to a new phone ============ */
 function acctPinSheet(first){const has=LS.get('hasPin',false);
   openSheet(`<h2>${T(has?'Change your account PIN':'Set your account PIN')}</h2><div class="sub" style="line-height:1.45">${T('Pick 4 numbers. When someone signs in on a new phone with your name and code, the map asks for this PIN before it moves your account there.')}</div>
@@ -6238,7 +6164,7 @@ function qrSheet(G,back){openSheet(`<h2>Scan to join</h2><div class="sub">Let th
 /* ============ sightings hub: Today · On the map · Animals ============ */
 function hubSeg(tab){return `<div class="seg" style="margin:2px 0 12px">${[['today','Today'],['map','Map'],['animals','Animals'],['photos','Photos']].map(([k,l])=>`<button data-hub="${k}" class="${tab===k?'sel':''}">${l}</button>`).join('')}</div>`}
 function bindHub(){document.querySelectorAll('[data-hub]').forEach(b=>b.onclick=()=>sightHub(b.dataset.hub))}
-function sightHub(tab){tab=tab||'today';if(Cloud.member&&Cloud.member.role==='guest'&&(tab==='today'||tab==='map'||tab==='animals'))tab='feed';if(tab==='photos')return albumSheet();if(tab==='feed')return postFeed();
+function sightHub(tab){tab=tab||'today';if(tab==='photos')return albumSheet();if(tab==='feed')return postFeed();
   if(tab==='today')return feedSheet(hubSeg('today'));
   if(tab==='map')return openSheet(hubSeg('map')+sightsSheet(),()=>{bindSights();bindHub()});
   openSheet(hubSeg('animals')+(profilesHtml()||'<h2>Animal profiles</h2><div class="sub">Nothing learned yet. Profiles build up as people mark sightings.</div>'),()=>{bindSights();bindHub()})}
@@ -6262,16 +6188,16 @@ async function guestSheet(tab){
   const admin=Cloud.member.role==='admin',guide=isGuide()&&!admin&&!Cloud.member.locked,owner=Cloud.member.role!=='guest';let kind='guest',endK=guide?3:2;tab=tab||'new';
   const maxD=guide?3:29;/* guides: today plus 3 more days = 4 days at most */
   const dayBtns=()=>Array.from({length:maxD+1},(_,k)=>{const d=new Date();d.setDate(d.getDate()+k);return `<button data-end="${k}" class="${k===endK?'on':''}"><small>${k===0?T('Today'):k===1?T('Tmrw'):d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString([],{month:'short'})}</small></button>`}).join('');
-  const kinds=[['guest',T('Tourist')],...(guide?[]:[['owner',T('House owner')]]),...(admin?[['admin',T('Admin')]]:[])];
+  const kinds=[['guest',T('Guest')],...(guide?[]:[['owner',T('House owner')]]),...(admin?[['admin',T('Admin')]]:[])];
   openSheet(`<h2>${T('Codes')}</h2>
   <div class="seg" id="cTabs" style="margin-top:10px"><button data-t="new">${T('New code')}</button><button data-t="codes">${T('Codes')}</button>${owner&&!guide?`<button data-t="people">${T('People')}</button>`:''}</div>
   <div id="cNew">
     ${kinds.length>1?`<div class="msec">${T('Who is it for')}</div><div class="seg" id="gKind">${kinds.map(([k,l],i)=>`<button data-k="${k}" class="${i?'':'sel'}">${l}</button>`).join('')}</div>`:''}
-    <div class="ccard"><div class="sub" id="gIntro" style="margin:0 0 10px">${guide?T('Make a code for a tourist. It works for up to 4 days. An admin approves them before the map opens.'):T('Each code is for one person and works once. Tourists choose their leaving day and an admin approves them.')}</div>
+    <div class="ccard"><div class="sub" id="gIntro" style="margin:0 0 10px">${guide?T('Make a code for a tourist. It works for up to 4 days. An admin approves them before the map opens.'):T('Each code is for one person and works once. It stops working on the day you pick.')}</div>
       <input class="inp" id="gLabel" placeholder="${T('Their name, e.g. Smith family')}" maxlength="40">
       <div id="gWhen"><div class="msec" style="margin-top:14px">${T('Code works until')}${guide?' · '+T('max 4 days'):''}</div><div class="tdays cdays" id="gDays">${dayBtns()}</div></div>
       <details class="permd" style="margin-top:12px"><summary><span id="gPermsT">${T('What they can do')}</span>${LI('down',16)}</summary><div id="gPerms">${permsHtml('guest')}</div></details>
-      <button class="btn pri" id="gMake" style="width:100%;margin-top:12px">${LI('plus',18)} ${T('Create tourist code')}</button><div class="sub" id="gQuota" style="text-align:center;margin-top:6px"></div></div>
+      <button class="btn pri" id="gMake" style="width:100%;margin-top:12px">${LI('plus',18)} ${T('Create guest code')}</button><div class="sub" id="gQuota" style="text-align:center;margin-top:6px"></div></div>
     <div id="gNew"></div></div>
   <div id="cCodes" class="hide"><div class="sub" style="margin:4px 2px 8px">${T('Every code and who used it')}</div><div id="gList"><div class="it"><small>${T('Loading...')}</small></div></div></div>
   <div id="cPeople" class="hide"><div id="gPeople"><div class="it"><small>${T('Loading...')}</small></div></div>${admin?`<button class="btn" id="gSet" style="width:100%;margin-top:16px">${T('Shared map settings')}</button>`:''}</div>`,()=>{
@@ -6281,9 +6207,9 @@ async function guestSheet(tab){
     loadQuota();
     const bindDays=()=>document.querySelectorAll('#gDays [data-end]').forEach(b=>b.onclick=()=>{endK=+b.dataset.end;document.querySelectorAll('#gDays [data-end]').forEach(x=>x.classList.toggle('on',x===b))});bindDays();
     document.querySelectorAll('#gKind [data-k]').forEach(b=>b.onclick=()=>{kind=b.dataset.k;document.querySelectorAll('#gKind [data-k]').forEach(x=>x.classList.toggle('sel',x===b));
-      $('gWhen').style.display=kind==='guest'?'':'none';$('gMake').innerHTML=LI('plus',18)+' '+(kind==='guest'?T('Create tourist code'):kind==='owner'?T('Create house owner invite'):T('Create admin invite'));
+      $('gWhen').style.display=kind==='guest'?'':'none';$('gMake').innerHTML=LI('plus',18)+' '+(kind==='guest'?T('Create guest code'):kind==='owner'?T('Create house owner invite'):T('Create admin invite'));
       $('gPerms').innerHTML=permsHtml(kind);
-      $('gIntro').textContent=kind==='guest'?T('Each code is for one person and works once. Tourists choose their leaving day and an admin approves them.'):T('A one-time invite. Their access never expires unless an admin removes them. The invite itself works for 14 days.')});
+      $('gIntro').textContent=kind==='guest'?T('Each code is for one person and works once. It stops working on the day you pick.'):T('A one-time invite. Their access never expires unless an admin removes them. The invite itself works for 14 days.')});
     if($('gSet'))$('gSet').onclick=()=>cloudSheet();
     $('gMake').onclick=async()=>{if(guide&&kind!=='guest')return;if(kind==='guest'&&(endK<0||endK>maxD)){toast(T('Pick a day'));return}
       const btxt=$('gMake').innerHTML;$('gMake').textContent=T('Creating...');$('gMake').disabled=true;
@@ -6302,7 +6228,7 @@ async function loadPeople(){const el=$('gPeople');if(!el)return;let L;await load
   const seen=t=>!t?'':now-Date.parse(t)<5*6e4?' · on the map now':' · last active '+ago(Date.parse(t));
   const act=x=>{if(!admin)return esc(seen(x.last_seen));const p=[];if(x.last_login)p.push('Signed in '+esc(fmtDay(Date.parse(x.last_login))));p.push(!x.last_seen?'not active since the update':now-Date.parse(x.last_seen)<5*6e4?'<b style="color:#188038">active now</b>':'active '+esc(ago(Date.parse(x.last_seen))));return '<br>'+LI('clock',12)+' '+p.join(' · ')};
   const row=x=>`<div class="gg" style="align-items:center"><span class="gav av-${x.locked?'owner':x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="flex:1;min-width:0"><b>${NM(esc(x.name||'No name'),x.role,x.locked,x.avatar)}</b>${x.me?' <span class="tag t-you">You</span>':''}${x.role==='admin'&&!x.locked?' <span class="tag t-admin">Admin</span>':''}${verTag(x.user_id)}<small>${x.role==='guest'?'Invited by '+esc(x.added_by||'an owner')+(x.code_label?' · '+esc(x.code_label):'')+'<br>Until '+esc(fmtExp(Date.parse(x.expires_at)))+' · '+esc(left(Date.parse(x.expires_at)))+' left':(x.added_by&&!/code$/.test(x.added_by)?'Invited by '+esc(x.added_by)+' · ':'')+'Joined '+esc(new Date(x.joined_at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'}))+' · never expires'}${act(x)}</small></div>${admin&&!x.me&&!x.locked?`<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${x.role==='owner'?`<button class="sm" data-role="admin" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make admin</button>`:x.role==='admin'?`<button class="sm" data-role="owner" data-u="${x.user_id}" data-n="${esc(x.name||'')}">Make owner</button>`:''}<button class="sm red" data-rm="${x.user_id}" data-n="${esc(x.name||'')}">Remove</button></div>`:''}</div>`;
-  seenPeople(L);const oc=oldCount(L);el.innerHTML=`${admin?`<div class="ptiles"><button class="ptile" id="pastBtn"><span class="pti" style="background:#5f6368">${LI('clock',20)}</span><b>${T('Past members')}</b><small>${T('Removed people, give access back')}</small></button><button class="ptile" id="vaBtn"><span class="pti" style="background:#1a73e8">${LI('eye',20)}</span><b>${T('See the map as')}</b><small>${T('Tourist, guide, owner, admin')}</small></button></div>`:''}${admin&&oc?`<div class="rpw" style="margin-top:16px;align-items:center">${LI('down',18)}<div style="flex:1"><b>${oc} ${oc===1?'person is':'people are'} on an old version</b><small>Send them news asking them to update</small></div><button class="ib2" id="remUpd" style="background:#fff;padding:0 12px">Send</button></div>`:''}${peopleSections(L,18)}`;
+  seenPeople(L);const oc=oldCount(L);el.innerHTML=`${admin?`<div class="ptiles"><button class="ptile" id="pastBtn"><span class="pti" style="background:#5f6368">${LI('clock',20)}</span><b>${T('Past members')}</b><small>${T('Removed people, give access back')}</small></button><button class="ptile" id="vaBtn"><span class="pti" style="background:#1a73e8">${LI('eye',20)}</span><b>${T('See the map as')}</b><small>${T('Guest, house owner, admin')}</small></button></div>`:''}${admin&&oc?`<div class="rpw" style="margin-top:16px;align-items:center">${LI('down',18)}<div style="flex:1"><b>${oc} ${oc===1?'person is':'people are'} on an old version</b><small>Send them news asking them to update</small></div><button class="ib2" id="remUpd" style="background:#fff;padding:0 12px">Send</button></div>`:''}${peopleSections(L,18)}`;
   if($('pastBtn'))$('pastBtn').onclick=()=>pastSheet(()=>guestSheet('people'));
   if($('vaBtn'))$('vaBtn').onclick=()=>viewAsPick(()=>guestSheet('people'));
   if($('remUpd'))$('remUpd').onclick=async()=>{$('remUpd').textContent='...';await remindUpdate();$('remUpd').textContent='Sent'};
@@ -6322,8 +6248,8 @@ async function pastSheet(back){if(!navigator.onLine){toast(T('You need signal fo
   const old=Object.entries(S).filter(([u,p])=>!cur.has(u)&&!recent.has(u)&&p.n).map(([u,p])=>({u,...p})).sort((a,b)=>(b.l||0)-(a.l||0)).slice(0,40);
   const av=(n,r)=>`<span class="gav av-${r||'owner'}">${esc((n||'?').trim()[0]||'?').toUpperCase()}</span>`;
   const rrow=(x,k)=>{const p=S[x.u]||{},j=p.j?Date.parse(p.j):null,at=Date.parse(x.at);
-    return `<button class="pmrow" data-pm="${k}">${av(x.name,x.role)}<span class="pmm"><b>${esc(x.name||'No name')}</b><small>${esc(x.role==='guest'?T('Tourist'):ROLE_NM[x.role]||x.role||'')}${j?' · '+T('on for')+' '+stayTxt(at-j):''} · ${T('removed')} ${esc(ago(at))}</small></span><span class="ar">›</span></button>`};
-  const orow=x=>`<div class="pmrow">${av(x.n,x.r)}<span class="pmm"><b>${esc(x.n)}</b><small>${esc(x.r==='guest'?T('Tourist'):ROLE_NM[x.r]||'')}${x.j?' · '+T('joined')+' '+new Date(x.j).toLocaleDateString([],{day:'numeric',month:'short'}):''} · ${T('last seen in the list')} ${esc(ago(x.l))}</small></span><button class="sm" data-newc="${esc(x.n)}">${T('New code')}</button></div>`;
+    return `<button class="pmrow" data-pm="${k}">${av(x.name,x.role)}<span class="pmm"><b>${esc(x.name||'No name')}</b><small>${esc(x.role==='guest'?T('Guest'):ROLE_NM[x.role]||x.role||'')}${j?' · '+T('on for')+' '+stayTxt(at-j):''} · ${T('removed')} ${esc(ago(at))}</small></span><span class="ar">›</span></button>`};
+  const orow=x=>`<div class="pmrow">${av(x.n,x.r)}<span class="pmm"><b>${esc(x.n)}</b><small>${esc(x.r==='guest'?T('Guest'):ROLE_NM[x.r]||'')}${x.j?' · '+T('joined')+' '+new Date(x.j).toLocaleDateString([],{day:'numeric',month:'short'}):''} · ${T('last seen in the list')} ${esc(ago(x.l))}</small></span><button class="sm" data-newc="${esc(x.n)}">${T('New code')}</button></div>`;
   openSheet(`<h2>${T('Past members')}</h2><div class="sub" style="line-height:1.45">${T('Everyone who was removed. Tap someone to see how long they were on and to give access back.')}</div>
     <div class="msec" style="margin-top:16px">${T('Last 7 days')} · ${R.length}</div><div class="pml2">${R.length?R.map(rrow).join(''):`<div class="sub" style="padding:10px 4px">${T('Nobody removed in the last 7 days.')}</div>`}</div>
     ${old.length?`<div class="msec" style="margin-top:16px">${T('Earlier')} · ${old.length}</div><div class="sub" style="margin:-2px 2px 6px;font-size:12.5px">${T('Removed more than 7 days ago, so their access cannot be given back. Make them a new code instead.')}</div><div class="pml2">${old.map(orow).join('')}</div>`:''}
@@ -6333,7 +6259,7 @@ async function pastSheet(back){if(!navigator.onLine){toast(T('You need signal fo
     document.querySelectorAll('[data-newc]').forEach(b=>b.onclick=()=>{guestSheet('new');setTimeout(()=>{const i=$('gLabel');if(i)i.value=b.dataset.newc},400)})})}
 function pastOne(x,back){const S=LS.get('seenPeople',{}),p=S[x.u]||{},j=p.j?Date.parse(p.j):null,at=Date.parse(x.at),left=7*864e5-(Date.now()-at);
   const R=(l,v)=>v?`<div class="it"><div style="flex:1"><small>${l}</small><br><b style="font-weight:600">${v}</b></div></div>`:'';
-  openSheet(`<div class="pc"><span class="gav big av-${x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="min-width:0"><h2 style="margin:0">${esc(x.name||'No name')}</h2><div class="sub">${esc(x.role==='guest'?T('Tourist'):ROLE_NM[x.role]||x.role||'')}${x.kind==='banned'?' · '+T('banned'):''}</div></div></div>
+  openSheet(`<div class="pc"><span class="gav big av-${x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span><div style="min-width:0"><h2 style="margin:0">${esc(x.name||'No name')}</h2><div class="sub">${esc(x.role==='guest'?T('Guest'):ROLE_NM[x.role]||x.role||'')}${x.kind==='banned'?' · '+T('banned'):''}</div></div></div>
     <div class="pmg" style="margin-top:14px"><div><small>${T('Joined')}</small><b>${j?new Date(j).toLocaleDateString([],{day:'numeric',month:'short'}):'–'}</b></div><div><small>${T('Removed')}</small><b>${new Date(at).toLocaleDateString([],{day:'numeric',month:'short'})}</b></div><div><small>${T('Was on for')}</small><b>${j?stayTxt(at-j):'–'}</b></div></div>
     <div class="list sgroup" style="margin-top:12px">${R(T('Removed by'),esc(x.by||T('the app')))}${R(T('Their code'),esc(p.c||''))}${R(T('Invited by'),esc(p.by&&!/code$/.test(p.by)?p.by:''))}</div>
     <button class="btn pri" id="pmGive" style="width:100%;margin-top:14px;min-height:56px">${LI('check',20)} ${T('Give access back')}</button><div class="sub" style="text-align:center;margin-top:6px">${T('Possible for another')} ${stayTxt(Math.max(0,left))}. ${T('Their phone reconnects by itself, with everything they had.')}</div>
@@ -6348,7 +6274,7 @@ function activeTxt(x){if(x.locked)return 'always online';const now=Date.now();if
 /* everyone in order: Database, admins, owners, then guests (ending soonest first) */
 function peopleSections(L,top){L=Array.isArray(L)?L:[];const D=L.filter(x=>x.locked),A=L.filter(x=>!x.locked&&x.role==='admin'),Gd=L.filter(x=>!x.locked&&x.role==='owner'&&isGuideU(x.user_id)),Ow=L.filter(x=>!x.locked&&x.role==='owner'&&!isGuideU(x.user_id)),G=L.filter(x=>x.role==='guest').sort((a,b)=>Date.parse(a.expires_at)-Date.parse(b.expires_at));
   const sec=(lbl,X,empty,first)=>X.length||empty?`<div class="sub" style="margin-top:${first?top||14:14}px"><b>${lbl}</b> · ${X.length}</div><div class="gw">${X.map(personRow).join('')||`<div class="gg"><small>${empty}</small></div>`}</div>`:'';
-  let first=true;const out=[[T('Database'),D],[T('Admins'),A],[T('Owners'),Ow,T('No owners')],[T('Guides'),Gd],[T('Tourists'),G,T('No tourists on the map right now.')]].map(([l,X,e])=>{const h=sec(l,X,e,first);if(h)first=false;return h}).join('');return out}
+  let first=true;const out=[[T('Database'),D],[T('Admins'),A],[T('Owners'),Ow,T('No owners')],[T('Guests'),G,T('No guests on the map right now.')]].map(([l,X,e])=>{const h=sec(l,X,e,first);if(h)first=false;return h}).join('');return out}
 function personRow(x){PEOPLE[x.user_id]=x;const a=activeTxt(x),live=a==='active now'||!!x.locked;
   const sub=x.locked?'Runs the map · always online':x.role==='guest'?'Ends '+fmtExp(Date.parse(x.expires_at))+' · '+left(Date.parse(x.expires_at))+' left'+(x.added_by?' · invited by '+x.added_by:''):(a||'');
   return `<button class="pr2" data-person="${esc(x.user_id)}">${x.avatar&&ALLAV.includes(x.avatar)?avatarHtml(x.avatar,x.name,40):`<span class="gav av-${x.locked?'db':x.role||'owner'}">${esc((x.name||'?').trim()[0]||'?').toUpperCase()}</span>`}
@@ -6390,7 +6316,7 @@ function personSheet(x,back){const admin=Cloud.member&&Cloud.member.role==='admi
    ${x.locked&&!x.me&&Cloud.member&&Cloud.member.locked?`<div class="msec" style="margin-top:18px">Manage</div><div class="list sgroup"><button class="it lk" id="pDbDel"><span class="lki" style="background:#d93025">${LI('x',19)}</span><div style="flex:1;min-width:0"><b style="color:#d93025">Delete this Database account</b><br><small>For old Database accounts you no longer use</small></div><span class="ar">›</span></button></div>`:''}
    ${can?`<div class="msec" style="margin-top:18px">Manage</div><div class="list sgroup">
      ${LK('pMsg','Send a private message','Only they see it, as a pop-up','','mail','#1a73e8')}${LK('pView','See the map as '+(x.name||'them'),'Your screen shows only what they can see and do','','eye','#5f6368')}
-     ${Cloud.member&&(Cloud.member.locked||(Cloud.member.realRole||Cloud.member.role)==='admin')&&x.role==='owner'?(isGuideU(x.user_id)?LK('pGuide',T('Make house owner'),T('From guide to house owner: sees and marks all sightings, and is no longer always shown on your map'),'','home','#1f4d36'):LK('pGuide',T('Make guide'),T('Shown as a Guide, and you always see where they are while their map is open'),'','binoc','#0b8bb5')):''}
+     
      ${x.role==='owner'?LK('pAdm','Make admin','Can do everything an owner can, plus admin tools','','shield','#b06000'):x.role==='admin'?LK('pOwn','Make owner','Takes away the admin tools','','users','#1f4d36'):''}
      <button class="it lk" id="pBan"><span class="lki" style="background:#7a1a12">${LI('noentry',19)}</span><div style="flex:1;min-width:0"><b style="color:#a8231a">Ban from the map</b><br><small>Removed, and this phone can never join again</small></div><span class="ar">›</span></button>
      <button class="it lk" id="pRm"><span class="lki" style="background:#d93025">${LI('x',19)}</span><div style="flex:1;min-width:0"><b style="color:#d93025">Remove from the map</b><br><small>They are logged out straight away</small></div><span class="ar">›</span></button></div>`:''}
@@ -6452,7 +6378,7 @@ async function vaTrack(u,name){vaTrackClear();if(!u||!navigator.onLine)return;le
 function viewAsStart(x){if(!Cloud.member)return;if(x.user_id&&(Cloud.member.locked||(Cloud.member.realRole||Cloud.member.role)==='admin'))setTimeout(()=>vaTrack(x.user_id,x.name),600);const real=Cloud.member.realRole||Cloud.member.role;
   LS.set('viewAs',{name:x.name,role:x.role,real});Cloud.member.realRole=real;Cloud.member.role=x.role;Cloud.member.viewAs=x.name;closeSheet();viewAsPill();refreshOverlays();try{tourRoads()}catch(e){}
   toast('You now see the map like '+(x.name||'them')+' does',3500)}
-function viewAsPick(back){const o=[['guest',T('A tourist'),T('Main roads only, no sightings on the map, feed and photos only'),'binoc'],['guide',T('A guide'),T('Everything a house owner sees'),'binoc'],['owner',T('A house owner'),T('All sightings, all roads'),'home'],['admin',T('An admin'),T('Admin tools too')]];
+function viewAsPick(back){const o=[['guest',T('A guest'),T('Until their code ends'),'binoc'],['owner',T('A house owner'),T('All sightings, all roads'),'home'],['admin',T('An admin'),T('Admin tools too')]];
   openSheet(`<h2>${T('See the map as...')}</h2><div class="sub">${T('Your screen shows only what they can see and do. Tap Exit on the pill to come back.')}</div><div class="list sgroup" style="margin-top:12px">${o.map(([r,l,d,ic])=>LK('va_'+r,l,d,'',ic||'shield','#1a73e8')).join('')}</div><button class="btn" id="vaBack" style="width:100%;margin-top:12px">${T('Back')}</button>`,()=>{
     $('vaBack').onclick=()=>back?back():closeSheet();o.forEach(([r,l])=>{const b=$('va_'+r);if(b)b.onclick=()=>viewAsStart({name:l.replace(/^(A|An) /,''),role:r==='guide'?'owner':r})})})}
 function viewAsStop(){vaTrackClear();const v=LS.get('viewAs',null);if(Cloud.member&&Cloud.member.realRole){Cloud.member.role=Cloud.member.realRole;delete Cloud.member.realRole;delete Cloud.member.viewAs;saveCloud()}LS.set('viewAs',null);viewAsPill();refreshOverlays();try{tourRoads()}catch(e){}if(v)toast('Back to your own view')}
@@ -7265,7 +7191,8 @@ function tileList(R0,noDem){const urls=[];const R=R0||B;let minX=1e9,minY=1e9,ma
 let dl=null;
 /* the saved map tops itself up by itself: when roads or areas are added, the missing pieces download quietly
    the next time there's signal (only what's missing, never while driving) */
-function autoTopUp(){const o=LS.get('offline',null);if(!o||!navigator.onLine||dl)return;if((me&&(me.speed||0)>3)||nav)return;
+function autoTopUp(){const o=LS.get('offline',null);if(!navigator.onLine||dl)return;if((me&&(me.speed||0)>3)||nav)return;
+  if(!o){if(!Cloud.member||!LS.get('custDone',false))return;toast(T('Saving the map so it works with no signal...'),3500);downloadOffline(null).then(r=>{if(r&&r.n>r.total*.95)toast(T('Map saved. It works with no signal now.'),3500)});return}
   let n=0;try{n=tileList().length}catch(e){return}if(o.v>=2&&o.total===n)return;
   downloadOffline(null).then(r=>{if(r&&r.n>r.total*.95)toast(T('New map areas saved for no signal'),3000)})}
 setTimeout(autoTopUp,12000);setInterval(autoTopUp,10*6e4);window.addEventListener('online',()=>setTimeout(autoTopUp,5000));
