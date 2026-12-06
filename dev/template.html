@@ -1179,6 +1179,12 @@ html.nospd body.clean #speed,html.nospd body.clean .cbs{display:none!important}
 .tpr i{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2.5px rgba(255,255,255,.85)}.tpr span{flex:1;min-width:0}.tpr span b{display:block;font-size:14.5px}.tpr span small{opacity:.65;font-size:12px}
 .tpr em{font-style:normal;text-align:right;font-weight:800;font-size:14px}.tpr em small{display:block;font-weight:600;opacity:.65;font-size:11.5px}
 body.tripon #peek,body.tripon #chips,body.tripon #homeNag,body.tripon #pinBtn,body.tripon #locOff,body.tripon #storyQ{display:none!important}
+
+.dshown{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 0;padding:10px 10px 10px 14px;border-radius:16px;background:rgba(26,115,232,.1);border:1px solid rgba(26,115,232,.25);font-weight:700;font-size:14px}.dshown svg{vertical-align:-3px}
+.dshown button{border:0;border-radius:12px;padding:9px 13px;background:#1a73e8;color:#fff;font:inherit;font-weight:800;font-size:13.5px}
+.tphd{display:flex;align-items:center;justify-content:space-between;gap:10px}.tphd h2{margin:0}
+.tpclr{border:1px solid rgba(127,127,127,.3);background:transparent;color:inherit;border-radius:12px;padding:8px 14px;font:inherit;font-weight:800}
+.tpdays button:not(.on){background:rgba(127,127,127,.1);border-color:rgba(127,127,127,.22);color:inherit}
 #locCard,#locCardOut{position:fixed;left:12px;right:12px;bottom:calc(var(--safe-b) + 14px);z-index:96;max-width:480px;margin:0 auto;display:grid;grid-template-columns:auto 1fr;gap:10px 12px;align-items:center;padding:16px;border-radius:24px;background:rgba(13,31,21,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(242,193,78,.45);box-shadow:0 12px 40px rgba(0,0,0,.45);color:#fff;transform:translateY(140%);transition:transform .35s cubic-bezier(.2,.9,.3,1.1)}
 #locCard.on{transform:none}#locCardOut{transform:translateY(140%)!important;pointer-events:none}#locCard .lcic,#locCardOut .lcic{width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#f2c14e,#c9921f);color:#2a1d00}
 #locCard b,#locCardOut b{font-size:18px;display:block}#locCard small,#locCardOut small{display:block;color:#cfe3d4;line-height:1.35;margin-top:3px;font-size:13.5px}#locCard .btn,#locCardOut .btn{grid-column:1/-1;width:100%;min-height:52px;font-size:17px;border:0;background:linear-gradient(160deg,#f6d27a,#d9a02a);color:#2a1d00;font-weight:900}
@@ -6678,13 +6684,15 @@ function tracksSheet(){pruneTracks();const L=tracks.filter(t=>t.pts&&t.pts.lengt
     <button class="deye${on?' on':''}" data-show="${i}" style="${on?'background:'+col+';border-color:'+col:''}" aria-label="${T('Show on map')}">${LI(on?'eye':'map',18)}</button><button class="dmore" data-m="${i}" aria-label="${T('More')}">${LI('more',18)}</button></div>`};
   return `<div class="dhead"><h2>${T('My drives')}</h2><div class="sub">${L.length?L.length+' '+(L.length===1?T('drive'):T('drives'))+' · '+fmtD(km)+' · '+T('kept for 60 days'):T('Your drives save by themselves while the map is open')}</div></div>
    ${L.length?`<button class="tripbtn" id="tripGo"><span class="tbi">${LI('route',26)}</span><span><b>${T('See trip path')}</b><small>${T('Every drive from your trip on the map at once, each in its own colour')}</small></span><span class="tbc">›</span></button>`:''}
+   ${(()=>{const n=L.filter(t=>SHOWDRV.has(t.cid)).length;return n?`<div class="dshown"><span>${LI('eye',16)} ${n} ${n===1?T('drive on the map'):T('drives on the map')}</span><button id="dHideAll">${T('Take all off')}</button></div>`:''})()}
    ${G.map(g=>`<div class="dday"><b>${esc(dayLbl(g.k))}</b><small>${g.L.length} · ${fmtD(g.L.reduce((a,t)=>a+(t.len||0),0))}</small></div><div class="dgrp">${g.L.map(row).join('')}</div>`).join('')||`<div class="dempty">${LI('car',34)}<b>${T('No drives yet')}</b><small>${T('Drives save by themselves when you drive with the map open. You can also tap Record a drive.')}</small></div>`}
    <div class="dfoot">${LI('eye',13)} ${T('A drive shows on the map for a day after you drive it. Tap')} ${LI('map',13)} ${T('to put any drive back on the map.')}</div>`}
 function bindTracks(){
   document.querySelectorAll('.drow[data-v]').forEach(r=>r.onclick=e=>{if(e.target.closest('button'))return;driveSummary(tracks[+r.dataset.v],true)});
   document.querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{const t=tracks[+b.dataset.show];if(!t)return;if(!t.cid){t.cid=cidNew();LS.set('tracks',tracks)}SHOWDRV.has(t.cid)?SHOWDRV.delete(t.cid):SHOWDRV.add(t.cid);LS.set('showDrv',[...SHOWDRV]);try{navigator.vibrate&&navigator.vibrate(8)}catch(e){}refreshOverlays();drivesOpen()});
   document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>drvMenu(+b.dataset.m));
-  if($('tripGo'))$('tripGo').onclick=()=>tripPick()}
+  if($('tripGo'))$('tripGo').onclick=()=>tripPick();
+  if($('dHideAll'))$('dHideAll').onclick=()=>{SHOWDRV.clear();LS.set('showDrv',[]);refreshOverlays();toast(T('All drives taken off the map'));drivesOpen()}}
 function drivesOpen(){const sc=document.querySelector('#sheet .sc')||$('sheet');const y=sc?sc.scrollTop:0;openSheet(tracksSheet(),()=>{bindTracks();const s2=document.querySelector('#sheet .sc')||$('sheet');if(s2)s2.scrollTop=y})}
 function drvMenu(i){const t=tracks[i];if(!t)return;
   openSheet(`<div class="cmh"><button class="sm" id="dmBack">‹ ${T('My drives')}</button><b></b><span style="width:60px"></span></div><div class="dmhero">${drvThumb(t,drvCol(t),120)}<div><h2 style="margin:0">${esc(drvName(t))}</h2><div class="sub">${esc(dayLbl(dayKey(t.t)))} · ${esc(drvTime(t))}</div><div class="sub">${fmtD(t.len||0)} · ${fmtHM(drvDur(t))}</div></div></div>
@@ -6701,15 +6709,15 @@ async function drivesFromCloud(){if(!Cloud.member||!Cloud.sess||!navigator.onLin
 /* pick the days of the trip */
 function tripPick(from,to){const L=tracks.filter(t=>t.pts&&t.pts.length>1);const cnt={};L.forEach(t=>{const k=dayKey(t.t);cnt[k]=(cnt[k]||0)+1});
   const days=Object.keys(cnt).sort();if(!days.length){toast(T('No drives yet'));return}
-  if(!from){/* the last trip: the newest run of days with drives, gaps of up to 2 days count as the same trip */let a=days.length-1;while(a>0&&(Date.parse(days[a]+'T12:00:00')-Date.parse(days[a-1]+'T12:00:00'))<=3*864e5)a--;from=days[a];to=days[days.length-1]}
+  if(from===''){from=null;to=null}else if(!from){/* the last trip: the newest run of days with drives, gaps of up to 2 days count as the same trip */let a=days.length-1;while(a>0&&(Date.parse(days[a]+'T12:00:00')-Date.parse(days[a-1]+'T12:00:00'))<=3*864e5)a--;from=days[a];to=days[days.length-1]}
   const first=days[0],all=[];for(let d=Date.parse(first+'T12:00:00');dayKey(d)<=dayKey(Date.now());d+=864e5)all.push(dayKey(d));
-  const inR=k=>k>=from&&k<=(to||from);const nD=L.filter(t=>inR(dayKey(t.t))).length;
-  openSheet(`<div class="cmh"><button class="sm" id="tpBack">‹ ${T('My drives')}</button><b></b><span style="width:60px"></span></div><h2>${T('See trip path')}</h2><div class="sub">${T('Tap the first day of your trip, then the last day. Days with a dot have drives.')}</div>
-   <div class="tdays tpdays" id="tpDays">${all.map(k=>{const d=new Date(k+'T12:00:00');return `<button data-tp="${k}" class="${inR(k)?'on':''}${k===from||k===(to||from)?' end':''}${cnt[k]?'':' none'}"><small>${k===dayKey(Date.now())?T('Today'):d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString([],{month:'short'})}</small>${cnt[k]?`<i>${cnt[k]}</i>`:''}</button>`}).join('')}</div>
-   <div class="tpsum">${nD?`<b>${nD}</b> ${nD===1?T('drive'):T('drives')} · ${esc(new Date(from+'T12:00:00').toLocaleDateString([],{day:'numeric',month:'short'}))}${to&&to!==from?' '+T('to')+' '+esc(new Date(to+'T12:00:00').toLocaleDateString([],{day:'numeric',month:'short'})):''}`:T('No drives on these days')}</div>
+  const inR=k=>!!from&&k>=from&&k<=(to||from);const nD=L.filter(t=>inR(dayKey(t.t))).length;
+  openSheet(`<div class="cmh"><button class="sm" id="tpBack">‹ ${T('My drives')}</button><b></b><span style="width:60px"></span></div><div class="tphd"><h2>${T('See trip path')}</h2>${from?`<button class="tpclr" id="tpClr">${T('Clear')}</button>`:''}</div><div class="sub">${T('Tap the first day of your trip, then the last day. Days with a number have drives.')}</div>
+   <div class="tdays tpdays" id="tpDays">${all.map(k=>{const d=new Date(k+'T12:00:00');return `<button data-tp="${k}" class="${inR(k)?'on':''}${k===from||k===(to||from)?' end':''}${cnt[k]?'':' none'}${!inR(k)?' off':''}"><small>${k===dayKey(Date.now())?T('Today'):d.toLocaleDateString([],{weekday:'short'})}</small><b>${d.getDate()}</b><small>${d.toLocaleDateString([],{month:'short'})}</small>${cnt[k]?`<i>${cnt[k]}</i>`:''}</button>`}).join('')}</div>
+   <div class="tpsum">${!from?T('Pick the first day of your trip'):nD?`<b>${nD}</b> ${nD===1?T('drive'):T('drives')} · ${esc(new Date(from+'T12:00:00').toLocaleDateString([],{day:'numeric',month:'short'}))}${to&&to!==from?' '+T('to')+' '+esc(new Date(to+'T12:00:00').toLocaleDateString([],{day:'numeric',month:'short'})):''}`:T('No drives on these days')}</div>
    <button class="btn gold" id="tpShow" style="width:100%;margin-top:12px"${nD?'':' disabled'}>${LI('route',18)} ${T('Show trip path')}</button>`,()=>{
     const box=$('tpDays');const e=box.querySelector('.end:last-of-type')||box.querySelector('.on');if(e)box.scrollLeft=Math.max(0,e.offsetLeft-box.clientWidth+e.offsetWidth+20);
-    $('tpBack').onclick=()=>drivesOpen();let pickA=null;
+    $('tpBack').onclick=()=>drivesOpen();let pickA=null;if($('tpClr'))$('tpClr').onclick=()=>{tripPick.a=null;tripPick('')};if(!from)pickA=null;
     box.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{const k=b.dataset.tp;if(pickA==null){pickA=k;from=k;to=k}else{from=pickA<k?pickA:k;to=pickA<k?k:pickA;pickA=null}
       const sl=box.scrollLeft;tripPick.a=pickA;tripPick(from,to);if($('tpDays'))$('tpDays').scrollLeft=sl});
     if(tripPick.a!=null)pickA=tripPick.a;tripPick.a=null;
